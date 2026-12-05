@@ -1020,16 +1020,24 @@
     // wedge the page — clear it and re-prompt. (The old token was scoped to the
     // deleted acyeh-lab.github.io repo and silently failed against lab-internal.)
     function authFailed(status) {
-        localStorage.removeItem(TOKEN_KEY);
-        toast('Token rejected (HTTP ' + status + ') — enter a new one');
-        showSetupToken();
+        if (status === 401) {               // the credential itself is bad
+            localStorage.removeItem(TOKEN_KEY);
+            toast('Token rejected (HTTP 401) — expired or invalid. Enter a new one');
+            showSetupToken();
+            return;
+        }
+        // 403/404: KEEP the token. This account just cannot see the repo,
+        // and every internal page shares one token key — clearing it here
+        // logged people out of the pages they DO have access to.
+        toast('No access to ' + GH_REPO + ' (HTTP ' + status + ') — ask Albert for a '
+            + 'collaborator invite. Your token was NOT cleared.');
     }
 
     function showSetupToken() {
         const current = getToken();
         const msg = current
             ? 'GitHub token is set. Enter a new one to replace, or leave blank to keep current:'
-            : 'To enable one-click sync, enter a GitHub Personal Access Token.\n\nCreate one at: github.com/settings/tokens\nUse a FINE-GRAINED token with Repository access = acyeh-lab/lab-internal\nand Permissions > Contents = Read and write\n\nPaste token:';
+            : 'To enable one-click sync, enter a GitHub Personal Access Token.\n\nIf you are ALBERT (the repo owner): a fine-grained token at github.com/settings/tokens, Repository access = acyeh-lab/lab-internal, Permissions > Contents = Read and write.\n\nIf you are a COLLABORATOR: a CLASSIC token with the "repo" scope. Fine-grained tokens do not work for collaborators on a personal account\u2019s repository.\n\nYou must also have ACCEPTED the collaborator invite for acyeh-lab/lab-internal, or every token will fail.\n\nPaste token:';
         const token = prompt(msg);
         if (token === null) return; // cancelled
         if (token.trim()) {

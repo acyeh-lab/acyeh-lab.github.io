@@ -608,14 +608,19 @@ async function ghGet() {
         headers: { 'Authorization': 'token ' + getToken(),
                    'Accept': 'application/vnd.github+json' }
     });
-    if (r.status === 401 || r.status === 403 || r.status === 404) {
+    if (r.status === 401) {                  // the credential itself is bad
         localStorage.removeItem(TOKEN_KEY);
-        // The likeliest cause by far is a token minted before the inventory
-        // moved out of lab-internal on 2026-09-11, so name the repo it needs.
-        throw new Error('Token rejected (HTTP ' + r.status + ') for ' + GH_REPO
-            + '. A token made before 2026-09-11 may only cover acyeh-lab/lab-internal — '
-            + 'add this repo to it at github.com/settings/tokens (the token itself does '
-            + 'not change), then reload.');
+        throw new Error('Token rejected (HTTP 401) for ' + GH_REPO + ' — the token '
+            + 'is expired or invalid. Reload the page to enter a new one.');
+    }
+    if (r.status === 403 || r.status === 404) {
+        // NOT a bad token, so do NOT clear it. For a collaborator this is
+        // simply 'you are not on that repo' — GitHub returns 404 rather than
+        // 403 so it cannot be used to probe for private repos.
+        throw new Error('No access to ' + GH_REPO + ' (HTTP ' + r.status + '). '
+            + 'Your token is probably fine — this GitHub account has not been '
+            + 'added to that repository. Ask Albert for a collaborator invite, '
+            + 'accept it, then reload.');
     }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const info = await r.json();

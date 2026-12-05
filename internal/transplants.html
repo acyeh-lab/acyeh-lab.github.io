@@ -274,9 +274,20 @@ async function ghFetchJSON(file) {
                           + '?ref=main', { headers: headers });
 
     if (r.status === 304 && cached) return JSON.parse(cached.body);
-    if (r.status === 401 || r.status === 403 || r.status === 404) {
+    if (r.status === 401) {                  // the credential itself is bad
         localStorage.removeItem(TOKEN_KEY);
-        throw new Error('Token rejected (HTTP ' + r.status + ') — reload the page to re-enter it');
+        throw new Error('Token rejected (HTTP 401) — it is expired or '
+            + 'invalid. Reload the page to enter a new one.');
+    }
+    if (r.status === 403 || r.status === 404) {
+        // NOT a bad token, so do NOT clear it. 404 = this GitHub account
+        // cannot see the repo; 403 = forbidden, or rate-limited. Clearing
+        // here used to log people out of Reagents the moment they opened a
+        // page they have no access to — every page shares one token key.
+        throw new Error('No access to ' + GH_REPO_INT + ' (HTTP ' + r.status + '). '
+            + 'Your token is probably fine — this GitHub account has not been '
+            + 'added to that repository. Ask Albert for a collaborator invite, '
+            + 'accept it, then reload. Your other pages keep working.');
     }
     if (!r.ok) {
         if (cached) return JSON.parse(cached.body);
