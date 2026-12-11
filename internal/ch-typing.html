@@ -283,7 +283,7 @@
    These files sit next to this page in the public repo. No token, no password:
    the dataset is derived wholly from public sources (GMrepo v2 assemblies and
    the CHTyper allele db), so there is nothing here to gate. */
-const DATA_DIR = 'ch-typing/';
+const DATA_DIR = 'ch_typing_files/';
 
 async function ghFetchJSON(file) {
     const r = await fetch(DATA_DIR + file, { cache: 'no-cache' });
