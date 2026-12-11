@@ -1061,17 +1061,26 @@ function ownerTags() {
 /* The box addresses one person keeps, in shelf order. A tagged box shows up
    here whether or not anything is in it yet — an empty box someone has been
    given is exactly the thing they need to find. */
+/* A person's boxes across EVERY freezer, not just the one whose tab happens
+   to be open. Filtering by the current freezer (which is what this did when
+   there was only one) would silently hide an LN2 box from its owner's tab. */
 function boxesOwnedBy(tag) {
-    const fz = freezer();
     return Object.keys(DATA.boxes || {})
-        .filter(k => ownerOf(k) === tag && (!fz || k.split('|')[0] === fz.id))
+        .filter(k => ownerOf(k) === tag)
         .map(k => {
+            const fzid = k.split('|')[0] || '';
             const lab = k.split('|')[1] || '';
-            const m = /^(\d+)([A-D])([1-4])$/.exec(lab);
-            return { key: k, lab: lab, rack: m ? +m[1] : 0, col: m ? m[2] : '',
-                     brow: m ? +m[3] : 0, n: locsInSlot(k) };
+            // Either shape: "16B4" on the -80C, "7-11" in the LN2 stack.
+            const g = /^(\d+)([A-D])([1-4])$/.exec(lab);
+            const t = /^(\d+)-(\d+)$/.exec(lab);
+            return { key: k, fz: fzid, lab: lab,
+                     rack: g ? +g[1] : (t ? +t[1] : 0),
+                     col:  g ? g[2] : '',
+                     brow: g ? +g[3] : (t ? +t[2] : 0),
+                     n: locsInSlot(k) };
         })
-        .sort((a, b) => a.rack - b.rack || a.col.localeCompare(b.col) || a.brow - b.brow);
+        .sort((a, b) => a.fz.localeCompare(b.fz) || a.rack - b.rack
+                     || a.col.localeCompare(b.col) || a.brow - b.brow);
 }
 
 function itemsOwnedBy(tag) {
@@ -1212,9 +1221,12 @@ function renderOwner(v, tag) {
     h += '<div class="ownboxes">' + boxes.map(b => {
         const t = plasmidTally(itemsInSlot(b.key));
         const cls = t.unverified ? ' p-bad' : (t.plasmids ? ' p-ok' : '');
-        return '<div class="ownbox' + (SEL.slot === b.lab ? ' on' : '') + cls + '"'
-          + ' onclick="openOwnerBox(\'' + b.lab + '\')">'
+        const ftag = freezerById(b.fz);
+        return '<div class="ownbox' + (SEL.slot === b.lab && SEL.fz === b.fz ? ' on' : '') + cls + '"'
+          + ' onclick="openOwnerBox(\'' + jsq(b.lab) + '\',\'' + jsq(b.fz) + '\')">'
           + '<div class="ad">' + esc(b.lab) + '</div>'
+          + '<div class="lb" style="color:#8794a1">'
+          + esc(ftag ? (ftag.temp || ftag.name) : b.fz) + '</div>'
           + (boxMeta(b.key).label ? '<div class="lb">' + esc(boxMeta(b.key).label) + '</div>' : '')
           + '<div class="ct">' + (b.n ? b.n + ' item' + (b.n === 1 ? '' : 's') : 'empty') + '</div>'
           + (t.plasmids
@@ -1234,10 +1246,12 @@ function renderOwner(v, tag) {
     if (SEL.slot) renderBoxPanel();
 }
 
-function openOwnerBox(lab) {
-    const m = /^(\d+)([A-D])([1-4])$/.exec(lab);
+function openOwnerBox(lab, fzid) {
+    // Either label shape: "16B4" on the -80C, "7-11" in an LN2 stack.
+    const m = /^(\d+)(?:[A-D][1-4]|-\d+)$/.exec(lab);
     SEL.rack = m ? +m[1] : null;
-    SEL.slot = SEL.slot === lab ? null : lab;
+    SEL.fz = fzid || CURFZ;
+    SEL.slot = (SEL.slot === lab && SEL.fz === (fzid || CURFZ)) ? null : lab;
     SEL.well = null; SEL.placing = null;
     renderView();
 }
@@ -1412,6 +1426,7 @@ function renderRackPanel() {
 }
 
 function openSlot(lab) {
+    SEL.fz = CURFZ;
     SEL.slot = SEL.slot === lab ? null : lab;
     SEL.well = null; SEL.placing = null;
     renderRackPanel();
@@ -1419,8 +1434,11 @@ function openSlot(lab) {
 
 function renderBoxPanel() {
     const el = document.getElementById('boxpanel');
-    const fz = freezer();
-    if (!el || !SEL.slot) return;
+    // SEL.fz, not CURFZ: an owner tab can open a box in either freezer, and
+    // keying it to the open tab would look up f80|7-11 for an LN2 box and
+    // render it as empty.
+    const fz = freezerById(SEL.fz || CURFZ) || freezer();
+    if (!el || !SEL.slot || !fz) return;
     const key = fz.id + '|' + SEL.slot;
     const meta = boxMeta(key);
     const list = itemsInSlot(key);
