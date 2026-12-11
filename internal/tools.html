@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- shared internal-site lock: must be the FIRST thing in <head> so the
-         page is never parsed, and never boots its own scripts, while locked -->
-    <script src="gate.js"></script>
+    <!-- No lock here: this landing page is PUBLIC (Albert, 2026-12-11).
+         It holds no data of its own. The tools it links to are gated
+         individually -- Flow still is; Annotator and CH Typing are not. -->
     <meta name="robots" content="noindex, nofollow">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <meta charset="UTF-8">
@@ -102,9 +102,12 @@
 
         <div class="hero">
           <p>Browser tools the lab runs itself — nothing here uploads your
-          data to a third party. Flow and the Annotator run entirely in the
-          browser; CH&nbsp;Typing reads its data from the private
-          <code>lab-internal</code> repository with your access token.</p>
+          data to a third party. <strong>The Annotator and CH&nbsp;Typing need
+          no login at all</strong>: the Annotator is the application only, and
+          CH&nbsp;Typing's data is derived wholly from public sources, so both
+          are open to anyone with the link. <strong>Flow still needs the site
+          password and a repo token</strong>, because it reads the lab's own
+          antibody inventory and saved panels.</p>
         </div>
 
         <h3 class="sec">Tools <span class="count">3</span></h3>
@@ -115,22 +118,22 @@
         <div class="tools">
           <a class="tool" href="flow.html">
             <div class="name">Flow</div>
-            <div class="what">Antibody panel builder — mouse, human, tetramer and isotype panels.</div>
+            <div class="what">Antibody panel builder — mouse, human, tetramer and isotype panels. <strong>Lab only</strong> — needs the site password and a repo token, because it reads the lab's own inventory and saved panels.</div>
           </a>
           <a class="tool" href="scseq-annotator.html">
             <div class="name">Annotator</div>
-            <div class="what">Label single-cell / spatial Leiden clusters in the browser — score every cluster against marker gene sets (KPMP kidney, gut, skin, custom panels), inspect the UMAP and dot plots, and export a labels file. Datasets stay on the lab share; nothing is uploaded.</div>
+            <div class="what">Label single-cell / spatial Leiden clusters in the browser — score every cluster against marker gene sets (KPMP kidney, gut, skin, custom panels), inspect the UMAP and dot plots, and export a labels file. <strong>Public — no login needed.</strong> It is the application only; datasets stay on the lab share and nothing is uploaded.</div>
           </a>
           <a class="tool" href="ch-typing.html">
             <div class="name">CH Typing</div>
-            <div class="what">Searchable <em>fumC</em>/<em>fimH</em> (CH) types for 8,191 <em>E. coli</em> reference genomes — filter by CH type, allele, strain, country or host, or paste a fumC or fimH sequence and get the allele back with every matching strain. Data is private.</div>
+            <div class="what">Searchable <em>fumC</em>/<em>fimH</em> (CH) types for 8,191 <em>E. coli</em> reference genomes — filter by CH type, allele, strain, country or host, or paste a fumC or fimH sequence and get the allele back with every matching strain. <strong>Public — no login needed.</strong> The data is derived wholly from public sources.</div>
           </a>
         </div>
 
     </div>
 
     <footer>
-        <p>Yeh Lab Internal Site &middot; not indexed, not public</p>
+        <p>Yeh Lab Internal Site &middot; not indexed</p>
     </footer>
 
 </body>

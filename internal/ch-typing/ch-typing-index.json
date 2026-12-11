@@ -1,0 +1,449 @@
+{
+  "dataset": "ecoli_ch_typing",
+  "title": "E. coli CH (fumC/fimH) type database",
+  "description": "Two-locus CH types for every Escherichia coli assembly in the Yeh Lab gmrepo_v2_complete reference collection. A CH type is written <fumC allele>-<fimH allele> and resolves sub-ST clonal groups that 7-locus MLST merges, including the pandemic multidrug-resistant ST131-H30 subclone (CH type 40-30).",
+  "version": "2026-12-11",
+  "hosting": {
+    "decision": "Albert, 2026-12-10: lab-internal, behind the token.",
+    "private_repo": "acyeh-lab/lab-internal",
+    "private_files": [
+      "ch-typing-data.json",
+      "ch-typing-index.json",
+      "ch-type-counts.json"
+    ],
+    "public_repo": "acyeh-lab/acyeh-lab.github.io",
+    "public_files": [
+      "internal/ch-typing.html"
+    ],
+    "note": "The /internal/ directory is not access control -- anonymous curl gets any page there. The data being in a private repo, fetched at runtime with a fine-grained PAT, is what protects it. A fine-grained token scopes to a REPOSITORY, not a file: a token for lab-internal also reaches tasks, grants, transplants and flow data. To give someone CH-type access alone, split this data into its own repo first, the way reagents-data.json was split into lab-reagents -- do not widen an existing token."
+  },
+  "generated": "2026-12-11",
+  "generated_by": "reference_data/bacterial_database/CH_typing/code",
+  "root": "/fh/fast/yeh_a/grp/reference_data/bacterial_database/CH_typing",
+  "genome_source": {
+    "collection": "gmrepo_v2_complete",
+    "species": "Escherichia coli",
+    "path": "/fh/fast/yeh_a/grp/reference_data/bacterial_database/gmrepo_v2_complete",
+    "listed_from": "CATALOGUE.csv",
+    "n_assemblies": 8191,
+    "note": "Both RefSeq (GCF) and GenBank (GCA) assemblies. Typing runs off the genomic FASTA, so assemblies with no annotation are typed on equal terms."
+  },
+  "counts": {
+    "assemblies": 8191,
+    "complete_ch_type": 7943,
+    "complete_both_loci_exact": 7337,
+    "complete_fimH_null": 606,
+    "incomplete": 248,
+    "with_presumptive_new_variant": 242,
+    "distinct_ch_types": 786,
+    "distinct_fumC_alleles_observed": 169,
+    "distinct_fimH_alleles_observed": 401,
+    "allele_db_fumC_alleles": 933,
+    "allele_db_fimH_alleles": 3311
+  },
+  "top_ch_types": [
+    {
+      "ch_type": "40-30",
+      "n_assemblies": 588
+    },
+    {
+      "ch_type": "11-27",
+      "n_assemblies": 406
+    },
+    {
+      "ch_type": "11-0",
+      "n_assemblies": 330
+    },
+    {
+      "ch_type": "11-54",
+      "n_assemblies": 323
+    },
+    {
+      "ch_type": "35-27",
+      "n_assemblies": 281
+    },
+    {
+      "ch_type": "4-24",
+      "n_assemblies": 228
+    },
+    {
+      "ch_type": "40-41",
+      "n_assemblies": 212
+    },
+    {
+      "ch_type": "12-82",
+      "n_assemblies": 208
+    },
+    {
+      "ch_type": "12-36",
+      "n_assemblies": 178
+    },
+    {
+      "ch_type": "4-440",
+      "n_assemblies": 119
+    },
+    {
+      "ch_type": "38-41",
+      "n_assemblies": 118
+    },
+    {
+      "ch_type": "24-10",
+      "n_assemblies": 112
+    },
+    {
+      "ch_type": "4-32",
+      "n_assemblies": 110
+    },
+    {
+      "ch_type": "26-5",
+      "n_assemblies": 105
+    },
+    {
+      "ch_type": "14-64",
+      "n_assemblies": 98
+    },
+    {
+      "ch_type": "11-23",
+      "n_assemblies": 96
+    },
+    {
+      "ch_type": "37-27",
+      "n_assemblies": 89
+    },
+    {
+      "ch_type": "4-0",
+      "n_assemblies": 85
+    },
+    {
+      "ch_type": "29-38",
+      "n_assemblies": 82
+    },
+    {
+      "ch_type": "24-30",
+      "n_assemblies": 79
+    }
+  ],
+  "schema": {
+    "columns": [
+      {
+        "name": "accession",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "NCBI assembly accession (GCF_ = RefSeq, GCA_ = GenBank)"
+      },
+      {
+        "name": "source_db",
+        "type": "string",
+        "shown_in_table": false,
+        "description": "RefSeq or GenBank"
+      },
+      {
+        "name": "ch_type",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "CH type <fumC>-<fimH>; fimH-null written as 0; EMPTY when the scheme defines no type for the result (see ch_type_status)"
+      },
+      {
+        "name": "ch_type_status",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "complete | complete_fimH_null | incomplete"
+      },
+      {
+        "name": "fumC_allele",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "fumC allele number, blank if not called"
+      },
+      {
+        "name": "fumC_status",
+        "type": "string",
+        "shown_in_table": false,
+        "description": "exact | new_variant | absent"
+      },
+      {
+        "name": "fumC_pident",
+        "type": "number",
+        "shown_in_table": false,
+        "description": "percent identity of the best fumC hit"
+      },
+      {
+        "name": "fimH_allele",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "fimH allele number, blank if not called"
+      },
+      {
+        "name": "fimH_status",
+        "type": "string",
+        "shown_in_table": false,
+        "description": "exact | new_variant | absent"
+      },
+      {
+        "name": "fimH_pident",
+        "type": "number",
+        "shown_in_table": false,
+        "description": "percent identity of the best fimH hit"
+      },
+      {
+        "name": "fim_operon_frac",
+        "type": "number",
+        "shown_in_table": false,
+        "description": "fraction of the 9,754 nt K-12 fim operon reference covered; only populated when fimH was absent, as the confirmation step for an fimH-null call"
+      },
+      {
+        "name": "strain_label",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "best available strain name: the GFF strain qualifier, else parsed from the FASTA defline"
+      },
+      {
+        "name": "serotype",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "serovar qualifier, else a serotype parsed from the defline"
+      },
+      {
+        "name": "host",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "host, where NCBI records one"
+      },
+      {
+        "name": "isolation_source",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "isolation source, where NCBI records one"
+      },
+      {
+        "name": "country",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "geographic origin, where NCBI records one"
+      },
+      {
+        "name": "collection_date",
+        "type": "string",
+        "shown_in_table": true,
+        "description": "collection date, where NCBI records one"
+      },
+      {
+        "name": "n_contigs",
+        "type": "integer",
+        "shown_in_table": true,
+        "description": "contigs in the assembly; a high value means a fragmented draft, which matters for fimH-null calls"
+      }
+    ]
+  },
+  "method": [
+    {
+      "step": "fumC locus",
+      "value": "469 nt internal fragment, the standard Achtman MLST fragment",
+      "source": "Weissman 2012; fragment length per Wirth 2006 Fig. 1B"
+    },
+    {
+      "step": "fimH locus",
+      "value": "489 bp fimH typing region (fimH_TR): first codon of the mature peptide through mature-peptide codon 163 = fimH nt 64-552, excluding the 21-aa signal peptide",
+      "source": "Weissman 2012"
+    },
+    {
+      "step": "allele definitions",
+      "value": "CHTyper database: 933 fumC and 3,311 fimH alleles",
+      "source": "bitbucket.org/genomicepidemiology/chtyper_db commit 654ca48d250e"
+    },
+    {
+      "step": "search",
+      "value": "BLASTN -task blastn (word size 11), best-matching hit per locus",
+      "source": "Roer 2017"
+    },
+    {
+      "step": "minimum identity",
+      "value": "95%",
+      "source": "Roer 2017, Materials and Methods"
+    },
+    {
+      "step": "minimum length",
+      "value": "60% of the reference (database) allele",
+      "source": "Roer 2017, Materials and Methods"
+    },
+    {
+      "step": "allele called when",
+      "value": "%ID = 100, full length, gapless",
+      "source": "Roer 2017: 'Perfect identity hits (%ID of 100) reports the corresponding fimH allele'"
+    },
+    {
+      "step": "allele not called when",
+      "value": "100 > %ID > 95, reported as an unknown or presumptive new variant and left uncalled rather than rounded to the nearest allele",
+      "source": "Roer 2017, same sentence"
+    },
+    {
+      "step": "fimH-negative confirmation",
+      "value": "BLAST against the complete fim operon of E. coli K-12 MG1655, GenBank U00096 bases 4540457-4550210 (9,754 nt: 500 bp upstream of fimB through 500 bp downstream of fimH)",
+      "source": "Roer 2017, Materials and Methods"
+    },
+    {
+      "step": "CH type notation",
+      "value": "<fumC allele>-<fimH allele>, fimH-null = allele 0. No equivalent null state exists for fumC, so a missing fumC yields no CH type.",
+      "source": "Weissman 2012; Roer 2018 Table 2"
+    }
+  ],
+  "validation": {
+    "approach": "Landmark strains checked against published CH types and against the fumC allele Roer 2018 Table 2 publishes for each strain's sequence type. Counts were not used as evidence of correctness.",
+    "script": "code/validate.py",
+    "result": "8/8 passing",
+    "landmarks": [
+      {
+        "strain": "JJ1886",
+        "context": "ST131-H30",
+        "called": "40-30",
+        "published": "ST131 -> 40-30 (dominant, 95/122 isolates)"
+      },
+      {
+        "strain": "EC958",
+        "context": "O25b:H4-ST131",
+        "called": "40-30",
+        "published": "ST131 -> 40-30"
+      },
+      {
+        "strain": "CFT073",
+        "context": "ST73, pyelonephritis reference",
+        "called": "24-10",
+        "published": "ST73 -> 24-10, 24-30, 24-103"
+      },
+      {
+        "strain": "Nissle 1917",
+        "context": "ST73, probiotic",
+        "called": "24-30",
+        "published": "ST73 -> fumC24"
+      },
+      {
+        "strain": "ABU 83972",
+        "context": "ST73, asymptomatic bacteriuria",
+        "called": "24-12",
+        "published": "ST73 -> fumC24; no CH type published"
+      },
+      {
+        "strain": "UTI89",
+        "context": "ST95",
+        "called": "38-18",
+        "published": "ST95 -> fumC38; no CH type published"
+      },
+      {
+        "strain": "K-12 MG1655",
+        "context": "ST10 complex",
+        "called": "11-27",
+        "published": "fumC11 for ST10-complex STs; fimH27 verified independently"
+      },
+      {
+        "strain": "O157:H7 Sakai / EDL933",
+        "context": "same lineage",
+        "called": "12-36 for both",
+        "published": "internal consistency check"
+      }
+    ],
+    "coordinate_checks": [
+      "Roer 2017 cites the fim operon as GenBank U00096 bases 4540457-4550210. In the local K-12 MG1655 assembly (GCF_000005845.2, NC_000913.3) the annotated fimB starts at 4540957 (= +500) and fimH ends at 4549710 (= -500), and the interval is 9754 nt, exactly the length the paper states, so the published interval transfers directly.",
+      "The 489 nt fimH typing region extracted from K-12 MG1655 by Weissman 2012's definition is a single 100% full-length match to database allele fimH27."
+    ]
+  },
+  "caveats": [
+    "No MLST sequence types are included. Calling an ST needs the other six Achtman loci, which were not typed. CH type predicts ST with about 95% accuracy (Weissman 2012), but this dataset carries no ST lookup table and a 95% prediction is not recorded here as a fact.",
+    "No phylogroup (Clermont) assignment.",
+    "An fimH-null call on a fragmented draft assembly is not proof of deletion: a contig break inside fimH mimics one. Check fim_operon_frac and n_contigs before believing it.",
+    "Strain metadata is only as complete as NCBI's own records. Missing values are empty, never guessed.",
+    "A result in the band 100 > %ID > 95 is a presumptive new variant and is left uncalled, per Roer 2017, rather than rounded to the nearest allele.",
+    "The allele database is a snapshot at commit 654ca48d250e. Alleles are added upstream over time; re-pull and re-run to pick them up.",
+    "SINGLE-BASE NEIGHBOURS: the allele database is dense. 781 of 933 fumC alleles (83.7%) and 3,012 of 3,311 fimH alleles (91.0%) have another allele exactly ONE substitution away (749 and 3,736 such pairs respectively, measured on this snapshot). So one sequencing error in a query can turn a valid allele into a DIFFERENT valid allele, which any best-hit caller -- CHTyper, this page or the cluster pipeline -- will then report at 100% identity with no warning. This is a property of single-locus allele typing, not of the implementation. Confirm an allele call on clean, double-stranded sequence before acting on it.",
+    "The page's paste-a-sequence search is UNGAPPED. A query carrying an insertion or deletion relative to its nearest allele scores lower there than blastn would score it, so it can fall from 'presumptive new variant' to 'no match'. It can never be promoted to an exact call it does not match. The 8,191 assemblies in the table were typed with real blastn, not with this matcher.",
+    "fimH2444 and fimH2528 carry alignment gap characters in the upstream FASTA, which makeblastdb converts to N. Because N never matches a base, those two alleles can never reach 100% identity and so can never be reported as an exact call; the best either can return is a presumptive new variant. No assembly here carries them. fimH505 and fimH1724 are byte-identical, so an exact match to that sequence reports both numbers rather than choosing."
+  ],
+  "references": [
+    {
+      "key": "Weissman 2012",
+      "citation": "Weissman SJ, Johnson JR, Tchesnokova V, Billig M, Dykhuizen D, Riddell K, Rogers P, Qin X, Butler-Wu S, Cookson BT, Fang FC, Scholes D, Chattopadhyay S, Sokurenko E. 2012. High-resolution two-locus clonal typing of extraintestinal pathogenic Escherichia coli. Appl Environ Microbiol 78:1353-1360.",
+      "doi": "10.1128/AEM.06663-11",
+      "pmcid": "PMC3294456",
+      "role": "defines CH typing, the fimH typing region and the fimH-null state"
+    },
+    {
+      "key": "Roer 2017",
+      "citation": "Roer L, Tchesnokova V, Allesoe R, Muradova M, Chattopadhyay S, Ahrenfeldt J, Thomsen MCF, Lund O, Hansen F, Hammerum AM, Sokurenko E, Hasman H. 2017. Development of a Web tool for Escherichia coli subtyping based on fimH alleles. J Clin Microbiol 55:2538-2543.",
+      "doi": "10.1128/JCM.00737-17",
+      "pmcid": "PMC5527432",
+      "role": "the BLAST parameters, the 100%/>95% decision rule and the fim-operon confirmation step applied here"
+    },
+    {
+      "key": "Roer 2018",
+      "citation": "Roer L, Johannesen TB, Hansen F, Stegger M, Tchesnokova V, Sokurenko E, Garibay N, Allesoe R, Thomsen MCF, Lund O, Hasman H, Hammerum AM. 2018. CHTyper, a Web tool for subtyping of extraintestinal pathogenic Escherichia coli based on the fumC and fimH alleles. J Clin Microbiol 56:e00063-18.",
+      "doi": "10.1128/JCM.00063-18",
+      "pmcid": "PMC5869820",
+      "role": "the two-locus tool; Table 2 is the ST -> CH type ground truth used to validate this pipeline"
+    },
+    {
+      "key": "Wirth 2006",
+      "citation": "Wirth T, Falush D, Lan R, Colles F, Mensa P, Wieler LH, Karch H, Reeves PR, Maiden MCJ, Ochman H, Achtman M. 2006. Sex and virulence in Escherichia coli: an evolutionary perspective. Mol Microbiol 60:1136-1151.",
+      "doi": "10.1111/j.1365-2958.2006.05172.x",
+      "pmcid": "PMC1557465",
+      "role": "the Achtman 7-locus MLST scheme the 469 bp fumC fragment comes from"
+    }
+  ],
+  "local_pdfs": {
+    "directory": "/fh/fast/yeh_a/grp/reference_data/lit_ecoli_qpcr/pdfs",
+    "files": [
+      "2012_Weissman_PMC3294456.pdf",
+      "2017_Roer_PMC5527432.pdf",
+      "2018_Roer_PMC5869820.pdf",
+      "2006_Wirth_PMC1557465.pdf"
+    ]
+  },
+  "files": [
+    {
+      "path": "web/lab-internal/ch-typing-data.json",
+      "bytes": 1196217,
+      "sha256": "d7b03b88bf1245de45e680af707281aa0b593fe4bd19e510c17c5109a052cef3",
+      "description": "the rows, compact array-of-arrays; PRIVATE repo"
+    },
+    {
+      "path": "web/lab-internal/ch-type-counts.json",
+      "bytes": 49076,
+      "sha256": "71fc56dcf7666e547bb05d761ba9c82b6b10c22fc3cc2057646b68b9bbaafa87",
+      "description": "CH type -> assembly count, descending; PRIVATE repo"
+    },
+    {
+      "path": "web/lab-internal/ch-alleles.json",
+      "bytes": 2183294,
+      "sha256": "44168b609adce4aa59b8c2b9103ee33bc23c94e780a829b7588d65614c772fb3",
+      "description": "the 4,244 published fumC/fimH allele sequences, for the page's paste-a-sequence search; fetched on first search, not at page load; PRIVATE repo"
+    },
+    {
+      "path": "out/ch_types.tsv",
+      "bytes": 3617180,
+      "sha256": "65051b589e1f06557235b58569a6d15b25692d62850782bd0021dabc1ed77061",
+      "description": "full flat table, every column including BLAST coordinates and the assembly path; the download-this-file artefact"
+    },
+    {
+      "path": "out/ch_typing.sqlite",
+      "bytes": 6750208,
+      "sha256": "66fadc09e96d8bc67b41c1ec9bb1d0028cfc22bd760b9a975d86c9c165b82fc1",
+      "description": "indexed SQLite with an FTS5 free-text index; for programmatic or server-side queries"
+    },
+    {
+      "path": "out/ch_type_counts.tsv",
+      "bytes": 12926,
+      "sha256": "cefab814dd3f01bc03137df3f07593ac4d0b4797d0c0422f4b050fbe70943e3f",
+      "description": "CH type frequencies, TSV"
+    },
+    {
+      "path": "out/ch_typing_browser.html",
+      "bytes": 1325015,
+      "sha256": "97d40468f0ee05eec15a7195379960461eeae00703ca935db5931467d9a3f19a",
+      "description": "self-contained searchable browser with the data embedded; works from file:// with no server; NOT for the website"
+    },
+    {
+      "path": "web/internal/ch-typing.html",
+      "bytes": 57370,
+      "sha256": "8b31d61fb863b6b1deb1f026f9e3ec57891ab17f98a9f886670842efc968426c",
+      "description": "the lab-site page shell; holds no data, fetches it from the private repo with the reader's token"
+    }
+  ]
+}

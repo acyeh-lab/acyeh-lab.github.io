@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- shared internal-site lock: must be the FIRST thing in <head> so the
-         page is never parsed, and never boots its own scripts, while locked -->
-    <script src="gate.js"></script>
+    <!-- This is a PUBLIC tool: no password screen and no access token. Its
+         data is derived wholly from public sources, so there is nothing here
+         to lock. The build asserts the absence of both. -->
     <meta name="robots" content="noindex, nofollow">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
     <meta charset="UTF-8">
@@ -275,77 +275,20 @@
     </div>
 
     <footer>
-        <p>Yeh Lab Internal Site &middot; not indexed, not public</p>
+        <p>Yeh Lab Internal Site &middot; not indexed &middot; this tool needs no login</p>
     </footer>
 
     <script>
-const TOKEN_KEY = 'ayeh-lab-gh-token';
-/* ===== Private data access (lab-internal repo, authenticated) ===== */
-const GH_REPO_INT = 'acyeh-lab/lab-internal';
-function ghSetupToken() {
-    const cur = localStorage.getItem(TOKEN_KEY);
-    const msg = cur
-        ? 'GitHub token is set. Enter a new one to replace, or leave blank to keep current:'
-        : 'This page reads private lab data.\n\n'
-          + 'Create a token at: github.com/settings/tokens\n\n'
-          + 'If you OWN acyeh-lab: a FINE-GRAINED token, Repository access =\n'
-          + 'acyeh-lab/lab-internal, Permissions > Contents = Read and write.\n\n'
-          + 'If you are a COLLABORATOR: a CLASSIC token with the "repo" scope.\n'
-          + 'Fine-grained tokens do not work for collaborators on a personal\n'
-          + 'account\u2019s repository \u2014 see [Prot 701] on the Methods tab,\n'
-          + 'or the Access levels page.\n\nPaste token:';
-    const t = prompt(msg);
-    if (t === null) return;
-    if (t.trim()) localStorage.setItem(TOKEN_KEY, t.trim());
-}
-// Uses the raw media type so files >1MB work (the JSON contents API caps at 1MB).
-// Caches the body + ETag in localStorage and revalidates with If-None-Match:
-// GitHub answers 304 with an empty body when nothing changed, so repeat loads
-// cost one round-trip instead of re-downloading the whole file uncompressed.
+/* ===== Public data access =================================================
+   These files sit next to this page in the public repo. No token, no password:
+   the dataset is derived wholly from public sources (GMrepo v2 assemblies and
+   the CHTyper allele db), so there is nothing here to gate. */
+const DATA_DIR = 'ch-typing/';
+
 async function ghFetchJSON(file) {
-    if (!localStorage.getItem(TOKEN_KEY)) {
-        ghSetupToken();
-        if (!localStorage.getItem(TOKEN_KEY)) throw new Error('No token provided');
-    }
-    const CK = 'ghcache:' + file;
-    let cached = null;
-    try { cached = JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) { cached = null; }
-
-    const headers = { 'Authorization': 'token ' + localStorage.getItem(TOKEN_KEY),
-                      'Accept': 'application/vnd.github.raw' };
-    if (cached && cached.etag) headers['If-None-Match'] = cached.etag;
-
-    const r = await fetch('https://api.github.com/repos/' + GH_REPO_INT + '/contents/' + file
-                          + '?ref=main', { headers: headers });
-
-    if (r.status === 304 && cached) return JSON.parse(cached.body);
-    if (r.status === 401) {                  // the credential itself is bad
-        localStorage.removeItem(TOKEN_KEY);
-        throw new Error('Token rejected (HTTP 401) \u2014 it is expired or '
-            + 'invalid. Reload the page to enter a new one.');
-    }
-    if (r.status === 403 || r.status === 404) {
-        // NOT a bad token, so do NOT clear it. 404 = this GitHub account
-        // cannot see the repo; 403 = forbidden, or rate-limited. Clearing
-        // here used to log people out of Reagents the moment they opened a
-        // page they have no access to \u2014 every page shares one token key.
-        throw new Error('No access to ' + GH_REPO_INT + ' (HTTP ' + r.status + '). '
-            + 'Your token is probably fine \u2014 this GitHub account has not been '
-            + 'added to that repository. Ask Albert for a collaborator invite, '
-            + 'accept it, then reload. Your other pages keep working.');
-    }
-    if (!r.ok) {
-        if (cached) return JSON.parse(cached.body);   // serve stale rather than fail
-        throw new Error('HTTP ' + r.status);
-    }
-    const text = await r.text();
-    const etag = r.headers.get('ETag');
-    if (etag) {
-        // localStorage is ~5MB per origin; drop this cache entry rather than break the page
-        try { localStorage.setItem(CK, JSON.stringify({ etag: etag, body: text })); }
-        catch (e) { try { localStorage.removeItem(CK); } catch (e2) {} }
-    }
-    return JSON.parse(text);
+    const r = await fetch(DATA_DIR + file, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('Could not load ' + file + ' (HTTP ' + r.status + ')');
+    return await r.json();
 }
 
 
@@ -496,7 +439,7 @@ function showIndex(ix){
 
 (function(){
   const tb = document.getElementById('tbl').querySelector('tbody');
-  tb.innerHTML = '<tr><td colspan="99" style="padding:14px;color:#778">Loading from the private lab-internal repository&hellip;</td></tr>';
+  tb.innerHTML = '<tr><td colspan="99" style="padding:14px;color:#778">Loading&hellip;</td></tr>';
   // The index is small; load it first so the headline numbers and the method
   // table come from the dataset itself and can never be a stale hardcoded value.
   ghFetchJSON('ch-typing-index.json')

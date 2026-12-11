@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- shared internal-site lock: first thing in <head> so the page is
-     never parsed, and never boots its own scripts, while locked -->
-<script src="gate.js"></script>
+<!-- No lock: this page is PUBLIC (Albert, 2026-12-11). It is the
+     APPLICATION ONLY -- it fetches no lab data, and a dataset the user
+     opens stays in their own browser. Do not put the shared internal-site
+     lock back unless this page starts loading data from a private repo. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>scSeq Annotator — Yeh Lab</title>
