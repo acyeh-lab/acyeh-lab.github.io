@@ -4,18 +4,18 @@
   "description": "Two-locus CH types for every Escherichia coli assembly in the Yeh Lab gmrepo_v2_complete reference collection. A CH type is written <fumC allele>-<fimH allele> and resolves sub-ST clonal groups that 7-locus MLST merges, including the pandemic multidrug-resistant ST131-H30 subclone (CH type 40-30).",
   "version": "2026-12-11",
   "hosting": {
-    "decision": "Albert, 2026-12-10: lab-internal, behind the token.",
-    "private_repo": "acyeh-lab/lab-internal",
-    "private_files": [
-      "ch-typing-data.json",
-      "ch-typing-index.json",
-      "ch-type-counts.json"
-    ],
+    "decision": "Albert, 2026-12-11: PUBLIC, no password and no token. Supersedes the 2026-12-10 decision to host it in lab-internal behind a token.",
+    "private_repo": null,
+    "private_files": [],
     "public_repo": "acyeh-lab/acyeh-lab.github.io",
     "public_files": [
-      "internal/ch-typing.html"
+      "internal/ch-typing.html",
+      "internal/ch-typing/ch-typing-data.json",
+      "internal/ch-typing/ch-typing-index.json",
+      "internal/ch-typing/ch-type-counts.json",
+      "internal/ch-typing/ch-alleles.json"
     ],
-    "note": "The /internal/ directory is not access control -- anonymous curl gets any page there. The data being in a private repo, fetched at runtime with a fine-grained PAT, is what protects it. A fine-grained token scopes to a REPOSITORY, not a file: a token for lab-internal also reaches tasks, grants, transplants and flow data. To give someone CH-type access alone, split this data into its own repo first, the way reagents-data.json was split into lab-reagents -- do not widen an existing token."
+    "note": "Nothing here is lab-private: every row derives from the GMrepo v2 assemblies (public NCBI genomes) and the CHTyper allele database (public). So the page needs no access control at all and asks for neither the site password nor a repo token. If a future version ever adds genuinely lab-private data, that data belongs in lab-internal and the page goes back behind the gate -- build_internal_page.py asserts the absence of both today, so reintroducing either fails the build rather than happening quietly."
   },
   "generated": "2026-12-11",
   "generated_by": "reference_data/bacterial_database/CH_typing/code",
@@ -398,22 +398,22 @@
   },
   "files": [
     {
-      "path": "web/lab-internal/ch-typing-data.json",
+      "path": "web/internal/ch-typing/ch-typing-data.json",
       "bytes": 1196217,
       "sha256": "d7b03b88bf1245de45e680af707281aa0b593fe4bd19e510c17c5109a052cef3",
-      "description": "the rows, compact array-of-arrays; PRIVATE repo"
+      "description": "the rows, compact array-of-arrays; PUBLIC"
     },
     {
-      "path": "web/lab-internal/ch-type-counts.json",
+      "path": "web/internal/ch-typing/ch-type-counts.json",
       "bytes": 49076,
       "sha256": "71fc56dcf7666e547bb05d761ba9c82b6b10c22fc3cc2057646b68b9bbaafa87",
-      "description": "CH type -> assembly count, descending; PRIVATE repo"
+      "description": "CH type -> assembly count, descending; PUBLIC"
     },
     {
-      "path": "web/lab-internal/ch-alleles.json",
+      "path": "web/internal/ch-typing/ch-alleles.json",
       "bytes": 2183294,
       "sha256": "44168b609adce4aa59b8c2b9103ee33bc23c94e780a829b7588d65614c772fb3",
-      "description": "the 4,244 published fumC/fimH allele sequences, for the page's paste-a-sequence search; fetched on first search, not at page load; PRIVATE repo"
+      "description": "the 4,244 published fumC/fimH allele sequences, for the page's paste-a-sequence search; fetched on first search, not at page load; PUBLIC"
     },
     {
       "path": "out/ch_types.tsv",
@@ -441,8 +441,8 @@
     },
     {
       "path": "web/internal/ch-typing.html",
-      "bytes": 57370,
-      "sha256": "8b31d61fb863b6b1deb1f026f9e3ec57891ab17f98a9f886670842efc968426c",
+      "bytes": 57351,
+      "sha256": "187a7b7c28e17f36f63eb1365dd33a1e811b75ebfc21535efb5d1aa4fa562486",
       "description": "the lab-site page shell; holds no data, fetches it from the private repo with the reader's token"
     }
   ]
