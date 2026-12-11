@@ -57,6 +57,27 @@
             border-bottom: 3px solid transparent; margin-bottom: -2px; }
         .views button:hover { color: #0056b3; }
         .views button.on { color: #0056b3; border-bottom-color: #0056b3; font-weight: 700; }
+
+        /* "Other" menu in the tab bar -- Inventory, the per-person box tabs
+           and Removed (Albert, 2026-12-11). <details> so it needs no JS. */
+        .viewmenu { position: relative; margin-bottom: -2px; }
+        .viewmenu > summary { list-style: none; cursor: pointer; padding: 9px 16px;
+            font-size: .92em; color: #667; font-weight: 500; display: flex;
+            align-items: center; gap: 6px; border-bottom: 3px solid transparent; }
+        .viewmenu > summary::-webkit-details-marker { display: none; }
+        .viewmenu > summary:hover { color: #0056b3; }
+        .viewmenu.on > summary { color: #0056b3; border-bottom-color: #0056b3; font-weight: 700; }
+        .viewmenu .vcaret { font-size: .75em; }
+        .viewmenu[open] > summary { color: #0056b3; }
+        .viewmenu-pop { position: absolute; z-index: 40; top: 100%; left: 0;
+            min-width: 190px; background: #fff; border: 1px solid #cbd6e2;
+            border-radius: 8px; box-shadow: 0 6px 20px rgba(16,32,56,.14);
+            padding: 5px; display: flex; flex-direction: column; }
+        .viewmenu-pop button { width: 100%; text-align: left; border-bottom: none;
+            margin: 0; border-radius: 5px; display: flex; align-items: center; gap: 8px; }
+        .viewmenu-pop button:hover { background: #f2f6fb; }
+        .viewmenu-pop button.on { background: #eaf2fd; border-bottom-color: transparent; }
+        .viewmenu-pop button .n { margin-left: auto; }
         .views button .n { background: #eef2f7; color: #667; border-radius: 9px;
             padding: 0 7px; font-size: .82em; margin-left: 6px; }
         .views button.on .n { background: #0056b3; color: #fff; }
@@ -120,8 +141,11 @@
             justify-content: space-between; align-items: baseline; }
         .rack .rk .c { font-size: .74em; font-weight: 500; color: #8794a1; }
         .rack.hasitems .rk .c { color: #0056b3; }
+        /* columns are set inline per freezer: 4 for the -80C grid, 1 for an
+           LN2 stack, so a rack's pips are laid out as the rack really is. */
         .mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin-top: 6px; }
         .mini i { display: block; padding-top: 100%; background: #eef1f5; border-radius: 2px; }
+        .mini.stackmini i { padding-top: 0; height: 8px; }
         .mini i.f { background: #0056b3; }
 
         /* rack detail: 4x4 of box slots */
@@ -131,6 +155,15 @@
             display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
         .grid4 { display: grid; grid-template-columns: 26px repeat(4, minmax(0, 1fr));
             gap: 6px; max-width: 620px; }
+        /* an LN2 rack: one column, box 1 at the top down to box 13.
+           The tiles are compact -- the 54px min-height that suits a 4x4 grid
+           makes a 13-deep column run off the screen. */
+        .stackgrid { display: grid; grid-template-columns: minmax(0, 1fr);
+            gap: 4px; max-width: 360px; }
+        .stackgrid .slot { min-height: 0; padding: 6px 10px; display: flex;
+            align-items: center; gap: 10px; flex-wrap: wrap; }
+        .stackgrid .slot .sl { min-width: 46px; }
+        .stackgrid .slot .ct { margin-left: auto; }
         .grid4 .hd { font-size: .75em; color: #8794a1; text-align: center; font-weight: 700;
             align-self: center; }
         .slot { border: 1px solid #dde3ea; border-radius: 6px; background: #fff; padding: 7px 8px;
@@ -399,12 +432,18 @@
     <div class="container">
         <div class="intro">
           <p><strong>Where everything in the lab is stored, and what is in each freezer box.</strong>
-          Click a rack to open its 4&times;4 grid of box slots, then a slot to open that box as a
-          9&times;9 map of positions <code>A1</code>&ndash;<code>I9</code>. Click a position to see,
-          edit, move or remove what is in it.</p>
-          <p><strong>A box can belong to someone.</strong> Open a box on the Freezer map and pick a
+          There is a tab per freezer. Click a rack to open its box slots, then a slot to open that
+          box as a 9&times;9 map of positions <code>A1</code>&ndash;<code>I9</code>. Click a position
+          to see, edit, move or remove what is in it.</p>
+          <p><strong>The two freezers are shaped differently.</strong> A
+          <strong>-80C</strong> rack holds a 4&times;4 grid of box slots, written
+          <code>16B4</code> &mdash; rack 16, column B, row 4. An <strong>LN2</strong> rack is a
+          vertical stack of 13 boxes, written <code>7-11</code> &mdash; rack 7, box 11 counting
+          from the top. Both use the same 9&times;9 cryobox inside, and both write the position
+          back to the spreadsheet in square brackets, e.g. <code>LN2 7-11 [C5]</code>.</p>
+          <p><strong>A box can belong to someone.</strong> Open a box on either freezer map and pick a
           name from the <em>Belongs to</em> list &mdash; that box then gets its own tab at the top of
-          this page showing just their boxes, so a student can go straight to their own material and
+          this page under <em>Other</em>, showing just their boxes, so a student can go straight to their own material and
           edit it without working through the whole freezer. Boxes left as
           <em>shared lab stock</em> appear under no one's tab. The list is the lab roster; a tab
           appears only once that person actually holds a box.</p>
@@ -463,7 +502,7 @@ const DIRTY_KEY = 'ayeh-lab-reagents-dirty';
 let DATA = null;
 let DIRTY = new Set();          // rids edited here since the last successful save
 let FILE_SHA = null;            // GitHub blob sha, for a safe read-modify-write
-let VIEW = 'map';
+let VIEW = 'map:f80';
 let SEL = { rack: null, slot: null, well: null, placing: null };
 
 /* Well clipboard. Deliberately NOT cleared by openRack/openSlot: moving a vial
@@ -866,12 +905,27 @@ function detailOf(rec) {
     return v && v !== nameOf(rec) ? v : '';
 }
 
-const slotLabel = l => '' + l.rack + l.col + l.brow;
+/* The box slot, the way the lab writes it. MUST match reagent_model.slot_label
+   in admin/yeh_reagents_build exactly -- the two render the same string into
+   the same spreadsheet cell, so a mismatch would split one box into two.
+     -80C (grid):  '16B4'  rack 16, column B, row 4
+     LN2  (stack): '7-11'  rack 7, box 11 of 13                             */
+const slotLabel = l => (l.slot != null)
+    ? '' + l.rack + '-' + l.slot
+    : '' + l.rack + l.col + l.brow;
+/* The part after the rack number -- what a slot tile is keyed by. */
+const slotSuffix = l => (l.slot != null) ? '-' + l.slot : '' + l.col + l.brow;
 const slotKey   = l => l.fz + '|' + slotLabel(l);
 
 function locText(l) {
     if (!l) return '';
-    if (l.kind === 'freezer') return '-80C ' + slotLabel(l) + (l.well ? ' · ' + l.well : '');
+    if (l.kind === 'freezer') {
+        // Was hardcoded '-80C'; with two freezers that would mislabel every
+        // LN2 tube as sitting in the -80C.
+        const f = freezerById(l.fz);
+        const tag = f ? (f.temp || f.name) : '-80C';
+        return tag + ' ' + slotLabel(l) + (l.well ? ' · ' + l.well : '');
+    }
     if (l.kind === 'unknown') return 'location unknown';
     return l.place || l.raw || '';
 }
@@ -892,7 +946,30 @@ function placeGroup(text) {
 }
 
 function items()    { return (DATA.records || []).filter(r => r.kind !== 'section'); }
-function freezer()  { return (DATA.freezers || [])[0] || null; }
+/* Which freezer the map views are showing. Every renderer below asks
+   freezer() rather than taking an argument, so the -80C and the LN2 tank
+   share one set of rack/slot/box panels instead of a forked copy. */
+let CURFZ = 'f80';
+function freezerById(id) { return (DATA.freezers || []).find(f => f.id === id) || null; }
+/* NO silent fallback to freezers[0]. If the LN2 tank is missing from the
+   payload -- the page shipped before the sync that adds it -- falling back
+   would render the -80C's racks and the -80C's tubes UNDER THE LN2 TAB, which
+   reads as real data in the wrong freezer. Return null and say so instead. */
+function freezer()  { return freezerById(CURFZ); }
+
+/* Every box slot in one rack, in display order. `lab` is the suffix after the
+   rack number, so rack 7 slot {lab:'-11'} is "7-11" and {lab:'B4'} is "7B4".
+   Read from the freezer spec, never hardcoded: the -80C is a 4x4 grid of 16
+   and the LN2 a vertical stack of 13. */
+function fzSlots(fz) {
+    if (!fz) return [];
+    if (fz.slot_style === 'stack')
+        return (fz.rack_slots || []).map(v => ({ lab: '-' + v, row: v, col: null }));
+    const out = [];
+    (fz.rack_rows || []).forEach(r => (fz.rack_cols || []).forEach(c =>
+        out.push({ lab: '' + c + r, row: r, col: c })));
+    return out;
+}
 
 function itemsInSlot(key) {
     return items().filter(r => (r.locs || []).some(
@@ -920,7 +997,7 @@ function locsInSlot(key) {
 function slotsInRack(fz, n) {
     const s = new Set();
     items().forEach(r => (r.locs || []).forEach(l => {
-        if (l.kind === 'freezer' && l.fz === fz && l.rack === n) s.add(l.col + l.brow);
+        if (l.kind === 'freezer' && l.fz === fz && l.rack === n) s.add(slotSuffix(l));
     }));
     return s;
 }
@@ -1007,9 +1084,11 @@ function itemsOwnedBy(tag) {
 
 function render() {
     const b = document.getElementById('body');
+    const fzCount = id => items().reduce((a, r) => a + (r.locs || []).filter(
+                 l => l.kind === 'freezer' && l.fz === id).length, 0);
     const counts = {
-        map: items().reduce((a, r) => a + (r.locs || []).filter(
-                 l => l.kind === 'freezer').length, 0),
+        f80: fzCount('f80'),
+        ln2: fzCount('ln2'),
         inv: items().length,
         other: items().filter(r => (r.locs || []).some(l => l.kind !== 'freezer')
                                    || !(r.locs || []).length).length,
@@ -1024,11 +1103,10 @@ function render() {
         // freezer map, not buried in the Inventory tab.
         + '<div id="gsearch"></div>'
         + '<div class="views">'
-        + tabBtn('map',   'Freezer map', counts.map)
-        + tabBtn('inv',   'Inventory',   counts.inv)
-        + tabBtn('other', 'Other locations', counts.other)
-        + tags.map(t => tabBtn('own:' + t.name, t.name, t.n)).join('')
-        + tabBtn('arch',  'Removed',     counts.arch)
+        + tabBtn('map:f80', '-80C Freezer (Main)', counts.f80)
+        + tabBtn('map:ln2', 'LN2 Freezer (Main)', counts.ln2)
+        + tabBtn('other', 'Unracked / off-map', counts.other)
+        + moreMenu(tags, counts)
         + '</div><div id="view"></div>';
     renderSyncBar();
     renderGlobalSearch();
@@ -1046,8 +1124,28 @@ function tabBtn(id, label, n) {
          + esc(label) + '<span class="n">' + n + '</span></button>';
 }
 
+/* Inventory, the per-person box tabs and Removed sit behind one "Other" menu
+   (Albert, 2026-12-11) so the two freezers stay first in the bar. A <details>
+   element rather than a JS dropdown: it opens, closes and takes the keyboard
+   for free, and it still works if a script above it throws. */
+function moreMenu(tags, counts) {
+    const inMenu = VIEW === 'inv' || VIEW === 'arch' || VIEW.startsWith('own:');
+    const item = (id, label, c) =>
+        '<button class="' + (VIEW === id ? 'on' : '') + '" onclick="setView(\'' + jsq(id) + '\')">'
+        + esc(label) + '<span class="n">' + c + '</span></button>';
+    return '<details class="viewmenu' + (inMenu ? ' on' : '') + '">'
+         + '<summary>Other<span class="vcaret">\u25be</span></summary>'
+         + '<div class="viewmenu-pop">'
+         + item('inv', 'Inventory', counts.inv)
+         + tags.map(t => item('own:' + t.name, t.name, t.n)).join('')
+         + item('arch', 'Removed', counts.arch)
+         + '</div></details>';
+}
+
 function setView(v) {
     VIEW = v;
+    // A map tab carries the freezer it shows: "map:ln2".
+    if (v.indexOf('map:') === 0) CURFZ = v.slice(4);
     SEL = { rack: null, slot: null, well: null, placing: null };
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1078,13 +1176,13 @@ function renderSyncBar() {
 
 function renderView() {
     const v = document.getElementById('view');
-    if (VIEW === 'map')   return renderMap(v);
+    if (VIEW === 'map' || VIEW.indexOf('map:') === 0) return renderMap(v);
     if (VIEW === 'inv')   return renderInventory(v);
     if (VIEW === 'other') return renderOther(v);
     if (VIEW === 'arch')  return renderArchive(v);
     if (VIEW.startsWith('own:')) return renderOwner(v, VIEW.slice(4));
     // A tag that was renamed or cleared while its tab was open.
-    VIEW = 'map';
+    VIEW = 'map:f80'; CURFZ = 'f80';
     return renderMap(v);
 }
 
@@ -1148,7 +1246,14 @@ function openOwnerBox(lab) {
 
 function renderMap(v) {
     const fz = freezer();
-    if (!fz) { v.innerHTML = '<div class="empty-msg">No freezer configured.</div>'; return; }
+    if (!fz) {
+        v.innerHTML = '<div class="warn"><strong>This freezer is not in the data yet.</strong><br>'
+            + 'The page knows about <code>' + esc(CURFZ) + '</code> but the inventory it loaded '
+            + 'does not list it. The cluster sync adds a new freezer the next time it runs '
+            + '(every 15 minutes, 7am\u20138pm) \u2014 reload after that. '
+            + 'Nothing is lost and nothing is wrong with the other freezer.</div>';
+        return;
+    }
 
     const shelves = fz.shelves && fz.shelves.length ? fz.shelves : [];
     const byShelf = {};
@@ -1160,12 +1265,20 @@ function renderMap(v) {
     });
 
     const per = fz.racks_per_shelf || 5;
+    const stack = fz.slot_style === 'stack';
+    const nslot = fzSlots(fz).length;
     let h = '<div class="fzhead"><h3>' + esc(fz.name) + '</h3>'
           + '<span style="font-size:.8em;color:#8794a1">'
-          + fz.racks.length + ' racks &middot; each rack holds a 4&times;4 grid of boxes '
-          + '&middot; each box is 9&times;9 = 81 positions</span></div>';
+          + fz.racks.length + ' racks &middot; each rack holds '
+          + (stack ? 'a vertical stack of ' + nslot + ' boxes'
+                   : 'a ' + (fz.rack_cols || []).length + '&times;'
+                     + (fz.rack_rows || []).length + ' grid of boxes')
+          + ' &middot; each box is 9&times;9 = 81 positions</span></div>';
 
-    if (!shelves.length) {
+    // A liquid-nitrogen tank has no shelves -- the racks hang vertically and
+    // are pulled straight up -- so the "arrange them" prompt, and the shelf
+    // machinery below it, are skipped entirely rather than offered uselessly.
+    if (!shelves.length && !stack) {
         h += '<div class="warn"><strong>Shelves are not assigned.</strong> '
            + 'Each shelf holds ' + per + ' racks, counting from the top &mdash; '
            + '<button class="btn sm" onclick="autoShelves()">arrange them</button>.</div>';
@@ -1185,14 +1298,18 @@ function renderMap(v) {
            + rs.map(r => rackTile(fz, r)).join('') + '</div></div>';
     });
     if (loose.length) {
-        h += '<div class="shelf"><h4>' + (shelves.length ? 'Shelf not assigned' : 'All racks')
+        h += '<div class="shelf"><h4>'
+           + (stack ? 'Racks 1\u2013' + fz.racks.length
+                    : (shelves.length ? 'Shelf not assigned' : 'All racks'))
            + '<span class="line"></span></h4><div class="racks">'
            + loose.map(r => rackTile(fz, r)).join('') + '</div></div>';
     }
 
-    h += '<div style="margin:2px 0 14px"><button class="btn sm" onclick="addShelf()">'
-       + '+ Add a shelf (racks ' + (fz.racks.length + 1) + '\u2013'
-       + (fz.racks.length + per) + ')</button></div>';
+    if (!stack) {
+        h += '<div style="margin:2px 0 14px"><button class="btn sm" onclick="addShelf()">'
+           + '+ Add a shelf (racks ' + (fz.racks.length + 1) + '\u2013'
+           + (fz.racks.length + per) + ')</button></div>';
+    }
 
     h += '<div id="rackpanel"></div>';
     v.innerHTML = h;
@@ -1202,15 +1319,24 @@ function renderMap(v) {
 function rackTile(fz, r) {
     const filled = slotsInRack(fz.id, r.n);
     const n = locsInRack(fz.id, r.n);
+    // One pip per box slot, laid out as the freezer really is: 4 across for
+    // the -80C grid, a single column for an LN2 stack.
+    const slots = fzSlots(fz);
+    const wide = fz.slot_style === 'stack' ? 1 : (fz.rack_cols || []).length || 4;
     let mini = '';
-    ['1', '2', '3', '4'].forEach(row => ['A', 'B', 'C', 'D'].forEach(col => {
-        mini += '<i class="' + (filled.has(col + row) ? 'f' : '') + '"></i>';
-    }));
+    slots.forEach(sl => {
+        mini += '<i class="' + (filled.has(sl.lab) ? 'f' : '') + '"></i>';
+    });
+    // A stack's pips are thin bars, not squares: 13 full-width squares would
+    // make the rack tile taller than the screen.
+    mini = '<div class="mini' + (fz.slot_style === 'stack' ? ' stackmini' : '')
+         + '" style="grid-template-columns:repeat(' + wide + ',1fr)">'
+         + mini + '</div>';
     return '<div class="rack ' + (n ? 'hasitems' : 'empty') + (SEL.rack === r.n ? ' on' : '')
          + '" onclick="openRack(' + r.n + ')">'
          + '<div class="rk"><span>Rack ' + r.n + '</span>'
          + '<span class="c">' + (n || '&mdash;') + '</span></div>'
-         + '<div class="mini">' + mini + '</div></div>';
+         + mini + '</div>';
 }
 
 function openRack(n) {
@@ -1237,31 +1363,50 @@ function renderRackPanel() {
           + '</select>'
         : '';
 
+    const stack = fz.slot_style === 'stack';
+    const cols = stack ? [] : (fz.rack_cols || []);
+    const rows = stack ? (fz.rack_slots || []) : (fz.rack_rows || []);
+
+    const slotTile = lab => {
+        const key = fz.id + '|' + lab;
+        const c = locsInSlot(key);
+        const meta = boxMeta(key);
+        return '<div class="slot ' + (c ? 'full' : 'empty')
+             + (SEL.slot === lab ? ' on' : '') + '" onclick="openSlot(\'' + lab + '\')">'
+             + '<div class="sl">' + lab + '</div>'
+             + (meta.owner ? '<div><span class="own">' + esc(meta.owner) + '</span></div>' : '')
+             + (meta.label ? '<div class="lb">' + esc(meta.label) + '</div>' : '')
+             + (c ? '<div class="ct">' + c + ' item' + (c === 1 ? '' : 's') + '</div>' : '')
+             + '</div>';
+    };
+
     let h = '<div class="rackpanel"><h4>Rack ' + SEL.rack
           + '<span style="font-weight:400;font-size:.8em;color:#8794a1">'
-          + 'box slots &mdash; column A&ndash;D across, row 1&ndash;4 down</span>'
+          + (stack
+              ? 'box slots &mdash; 1 at the top down to ' + rows.length + ' at the bottom'
+              : 'box slots &mdash; column ' + cols[0] + '&ndash;' + cols[cols.length - 1]
+                + ' across, row ' + rows[0] + '&ndash;' + rows[rows.length - 1] + ' down')
+          + '</span>'
           + shelfSel
           + '<button class="btn sm" style="margin-left:auto" onclick="openRack(' + SEL.rack + ')">close</button>'
-          + '</h4><div class="grid4"><div class="hd"></div>';
-    ['A', 'B', 'C', 'D'].forEach(c => { h += '<div class="hd">' + c + '</div>'; });
-    [1, 2, 3, 4].forEach(row => {
-        h += '<div class="hd">' + row + '</div>';
-        ['A', 'B', 'C', 'D'].forEach(col => {
-            const lab = '' + SEL.rack + col + row;
-            const key = fz.id + '|' + lab;
-            const n = locsInSlot(key);
-            const meta = boxMeta(key);
-            h += '<div class="slot ' + (n ? 'full' : 'empty')
-               + (SEL.slot === lab ? ' on' : '') + '" onclick="openSlot(\'' + lab + '\')">'
-               + '<div class="sl">' + lab + '</div>'
-               + (meta.owner ? '<div><span class="own">' + esc(meta.owner) + '</span></div>' : '')
-               + (meta.label ? '<div class="lb">' + esc(meta.label) + '</div>' : '')
-               + (n ? '<div class="ct">' + n + ' item' + (n === 1 ? '' : 's')
-                      + '</div>' : '')
-               + '</div>';
+          + '</h4>';
+
+    if (stack) {
+        // A stack is one column, numbered top to bottom -- the order you meet
+        // the boxes pulling the rack out of the tank.
+        h += '<div class="stackgrid">';
+        rows.forEach(v => { h += slotTile('' + SEL.rack + '-' + v); });
+        h += '</div>';
+    } else {
+        h += '<div class="grid4"><div class="hd"></div>';
+        cols.forEach(c => { h += '<div class="hd">' + c + '</div>'; });
+        rows.forEach(row => {
+            h += '<div class="hd">' + row + '</div>';
+            cols.forEach(col => { h += slotTile('' + SEL.rack + col + row); });
         });
-    });
-    h += '</div><div id="boxpanel"></div></div>';
+        h += '</div>';
+    }
+    h += '<div id="boxpanel"></div></div>';
     p.innerHTML = h;
     if (SEL.slot) renderBoxPanel();
 }
