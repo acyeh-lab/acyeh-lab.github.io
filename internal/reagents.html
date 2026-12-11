@@ -349,14 +349,51 @@
     </header>
 
     <nav>
-        <a href="index.html">Home</a>
-        <a href="methods.html">Methods</a>
-        <a href="transplants.html">Transplants</a>
-        <a href="reagents.html" class="active">Reagents</a>
-        <a href="flow.html">Flow</a>
-        <a href="scseq-annotator.html">Annotator</a>
-        <a href="journal-watch.html">Journal Watch</a>
-        <a href="grants.html">Grants</a>
+        <style>
+          /* Tools dropdown. Emitted with the nav so every page gets it from the
+             one definition in internal_nav.py -- there is no shared stylesheet
+             on this site, and a per-page copy is what drifts.
+
+             EVERY rule here is an OVERRIDE. The site's global tab-bar rules are
+             bare element selectors (`nav { text-align:center }`, `nav a { margin:
+             0 15px; font-weight:bold }`), so any <a> placed inside <nav> inherits
+             them -- the same trap that caught the methods sticky rail on
+             2026-11-19. Menu items must re-declare margin, weight and alignment
+             or they render as centred, bold, 30px-indented tabs. */
+          .navdd { position: relative; display: inline-block; z-index: 200; }
+          .navdd-caret { font-size: .7em; opacity: .6; margin-left: 5px;
+              vertical-align: 1px; }
+          .navdd-menu { display: none; position: absolute; top: 100%; left: 50%;
+              transform: translateX(-50%); min-width: 196px; padding: 6px 0;
+              background: #fff; border: 1px solid #e3e9f0; border-radius: 6px;
+              box-shadow: 0 6px 18px rgba(0, 0, 0, .14); text-align: left; }
+          /* :focus-within keeps it keyboard-reachable; hover alone would not. */
+          .navdd:hover > .navdd-menu,
+          .navdd:focus-within > .navdd-menu { display: block; }
+          .navdd-menu a { display: block; margin: 0; padding: 8px 16px;
+              font-weight: 500; color: #0056b3; white-space: nowrap;
+              text-decoration: none; }
+          .navdd-menu a:hover { background: #eef4fb; text-decoration: none; }
+          .navdd-menu a.here { background: #eef4fb; font-weight: 700; }
+          /* Hover is unreliable on touch, so below this width the menu is off and
+             the Tools tab falls back to its landing page, which lists the same
+             three tools as cards. */
+          @media (max-width: 700px) { .navdd-menu { display: none !important; } }
+        </style>
+        <a href="index.html" data-tab>Home</a>
+        <a href="methods.html" data-tab>Methods</a>
+        <a href="transplants.html" data-tab>Transplants</a>
+        <a href="reagents.html" data-tab class="active">Reagents</a>
+        <span class="navdd">
+            <a href="tools.html" data-tab>Tools<span class="navdd-caret">&#9662;</span></a>
+            <span class="navdd-menu">
+                <a href="flow.html">Flow</a>
+                <a href="scseq-annotator.html">Annotator</a>
+                <a href="ch-typing.html">CH Typing</a>
+            </span>
+        </span>
+        <a href="journal-watch.html" data-tab>Journal Watch</a>
+        <a href="grants.html" data-tab>Grants</a>
     </nav>
 
     <div class="container">

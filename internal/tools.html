@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- shared internal-site lock: must be the FIRST thing in <head> so the
+         page is never parsed, and never boots its own scripts, while locked -->
+    <script src="gate.js"></script>
+    <meta name="robots" content="noindex, nofollow">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tools - Yeh Lab Internal Site</title>
+    <style>
+        body { font-family: 'Roboto', sans-serif; line-height: 1.6; margin: 0; padding: 0; background-color: #f4f4f9; color: #333; }
+        header { background-color: #0056b3; color: #fff; padding: 20px 10px; text-align: center; }
+        header h1 { font-size: 48px; margin: 0; font-weight: 700; letter-spacing: 2px; }
+        header h2 { font-size: 24px; margin: 0; font-weight: 400; }
+        nav { text-align: center; margin: 10px 0; background-color: #fff; padding: 10px; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+        nav a { text-decoration: none; margin: 0 15px; color: #0056b3; font-weight: bold; }
+        nav a:hover { text-decoration: underline; }
+        nav a.active { color: #fff; background-color: #0056b3; padding: 6px 14px; border-radius: 4px; text-decoration: none; }
+        nav a.active:hover { text-decoration: none; }
+        .container { max-width: 1000px; margin: 20px auto; padding: 20px; background: #fff; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+        footer { text-align: center; padding: 10px 0; background-color: #0056b3; color: #fff; margin-top: 20px; }
+        footer a { color: #cfe3ff; }
+        h3.sec { font-size: 1.22em; color: #0056b3; margin: 30px 0 4px;
+            border-bottom: 2px solid #0056b3; padding-bottom: 6px;
+            display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+        h3.sec .count { font-size: .62em; font-weight: 400; color: #fff;
+            background: #0056b3; border-radius: 10px; padding: 1px 9px; }
+        .secblurb { font-size: .85em; color: #777; margin: 6px 0 14px; }
+        .hero { background: #eef4fb; border-left: 4px solid #0056b3; border-radius: 0 6px 6px 0;
+            padding: 16px 18px; margin-bottom: 6px; }
+        .hero p { margin: 0 0 10px; font-size: .92em; color: #445; }
+        .hero p:last-child { margin-bottom: 0; }
+        /* Tool cards */
+        .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 12px; margin-bottom: 4px; }
+        .tool { display: block; text-decoration: none; color: inherit; background: #f9f9f9;
+            border-left: 4px solid #0056b3; border-radius: 8px; padding: 13px 16px;
+            transition: box-shadow .2s, transform .2s; }
+        .tool:hover { box-shadow: 0 3px 10px rgba(0,0,0,.12); transform: translateY(-1px); }
+        .tool .name { font-weight: 600; color: #0056b3; font-size: .95em; }
+        .tool .what { font-size: .82em; color: #666; margin-top: 3px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Yeh Lab Internal Site</h1>
+        <h2>Tools</h2>
+    </header>
+
+    <nav>
+        <style>
+          /* Tools dropdown. Emitted with the nav so every page gets it from the
+             one definition in internal_nav.py -- there is no shared stylesheet
+             on this site, and a per-page copy is what drifts.
+
+             EVERY rule here is an OVERRIDE. The site's global tab-bar rules are
+             bare element selectors (`nav { text-align:center }`, `nav a { margin:
+             0 15px; font-weight:bold }`), so any <a> placed inside <nav> inherits
+             them -- the same trap that caught the methods sticky rail on
+             2026-11-19. Menu items must re-declare margin, weight and alignment
+             or they render as centred, bold, 30px-indented tabs. */
+          .navdd { position: relative; display: inline-block; z-index: 200; }
+          .navdd-caret { font-size: .7em; opacity: .6; margin-left: 5px;
+              vertical-align: 1px; }
+          .navdd-menu { display: none; position: absolute; top: 100%; left: 50%;
+              transform: translateX(-50%); min-width: 196px; padding: 6px 0;
+              background: #fff; border: 1px solid #e3e9f0; border-radius: 6px;
+              box-shadow: 0 6px 18px rgba(0, 0, 0, .14); text-align: left; }
+          /* :focus-within keeps it keyboard-reachable; hover alone would not. */
+          .navdd:hover > .navdd-menu,
+          .navdd:focus-within > .navdd-menu { display: block; }
+          .navdd-menu a { display: block; margin: 0; padding: 8px 16px;
+              font-weight: 500; color: #0056b3; white-space: nowrap;
+              text-decoration: none; }
+          .navdd-menu a:hover { background: #eef4fb; text-decoration: none; }
+          .navdd-menu a.here { background: #eef4fb; font-weight: 700; }
+          /* Hover is unreliable on touch, so below this width the menu is off and
+             the Tools tab falls back to its landing page, which lists the same
+             three tools as cards. */
+          @media (max-width: 700px) { .navdd-menu { display: none !important; } }
+        </style>
+        <a href="index.html" data-tab>Home</a>
+        <a href="methods.html" data-tab>Methods</a>
+        <a href="transplants.html" data-tab>Transplants</a>
+        <a href="reagents.html" data-tab>Reagents</a>
+        <span class="navdd">
+            <a href="tools.html" data-tab class="active">Tools<span class="navdd-caret">&#9662;</span></a>
+            <span class="navdd-menu">
+                <a href="flow.html">Flow</a>
+                <a href="scseq-annotator.html">Annotator</a>
+                <a href="ch-typing.html">CH Typing</a>
+            </span>
+        </span>
+        <a href="journal-watch.html" data-tab>Journal Watch</a>
+        <a href="grants.html" data-tab>Grants</a>
+    </nav>
+
+    <div class="container">
+
+        <div class="hero">
+          <p>Browser tools the lab runs itself — nothing here uploads your
+          data to a third party. Flow and the Annotator run entirely in the
+          browser; CH&nbsp;Typing reads its data from the private
+          <code>lab-internal</code> repository with your access token.</p>
+        </div>
+
+        <h3 class="sec">Tools <span class="count">3</span></h3>
+        <div class="secblurb">Generated by
+          <code>admin/yeh_methods_build/build_tools_page.py</code> from
+          <code>internal_nav.TOOLS</code> — edit there, not here.</div>
+
+        <div class="tools">
+          <a class="tool" href="flow.html">
+            <div class="name">Flow</div>
+            <div class="what">Antibody panel builder — mouse, human, tetramer and isotype panels.</div>
+          </a>
+          <a class="tool" href="scseq-annotator.html">
+            <div class="name">Annotator</div>
+            <div class="what">Label single-cell / spatial Leiden clusters in the browser — score every cluster against marker gene sets (KPMP kidney, gut, skin, custom panels), inspect the UMAP and dot plots, and export a labels file. Datasets stay on the lab share; nothing is uploaded.</div>
+          </a>
+          <a class="tool" href="ch-typing.html">
+            <div class="name">CH Typing</div>
+            <div class="what">Searchable <em>fumC</em>/<em>fimH</em> (CH) types for 8,191 <em>E. coli</em> reference genomes — filter by CH type, allele, strain, country or host, or paste a fumC or fimH sequence and get the allele back with every matching strain. Data is private.</div>
+          </a>
+        </div>
+
+    </div>
+
+    <footer>
+        <p>Yeh Lab Internal Site &middot; not indexed, not public</p>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- shared internal-site lock: must be the FIRST thing in <head> so the
+         page is never parsed, and never boots its own scripts, while locked -->
+    <script src="gate.js"></script>
+    <meta name="robots" content="noindex, nofollow">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CH Types - Yeh Lab Internal Site</title>
+    <style>
+        body { font-family: 'Roboto', sans-serif; line-height: 1.6; margin: 0; padding: 0; background-color: #f4f4f9; color: #333; }
+        header { background-color: #0056b3; color: #fff; padding: 20px 10px; text-align: center; }
+        header h1 { font-size: 48px; margin: 0; font-weight: 700; letter-spacing: 2px; }
+        header h2 { font-size: 24px; margin: 0; font-weight: 400; }
+        nav { text-align: center; margin: 10px 0; background-color: #fff; padding: 10px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
+        nav a { text-decoration: none; margin: 0 15px; color: #0056b3; font-weight: bold; }
+        nav a:hover { text-decoration: underline; }
+        nav a.active { color: #fff; background-color: #0056b3; padding: 6px 14px; border-radius: 4px; text-decoration: none; }
+        nav a.active:hover { text-decoration: none; }
+        .container { max-width: 1250px; margin: 20px auto; padding: 20px; background: #fff; border-radius: 5px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
+        footer { text-align: center; padding: 10px 0; background-color: #0056b3; color: #fff; margin-top: 20px; }
+
+        /* ---- sequence search ---- */
+        .seqbox { background:#eef4fb; border-left:4px solid #0056b3;
+            border-radius:0 6px 6px 0; padding:14px 16px; margin:14px 0 4px; }
+        .seqbox h3 { margin:0 0 6px; font-size:1.02em; color:#0056b3; }
+        .seqbox p.hint { margin:0 0 9px; font-size:.84em; color:#556; }
+        .seqbox textarea { width:100%; box-sizing:border-box; min-height:84px;
+            font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.78em;
+            line-height:1.35; border:1px solid #c3d3e6; border-radius:5px;
+            padding:8px; resize:vertical; background:#fff; color:#223; }
+        .seqrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+            margin-top:8px; font-size:.85em; }
+        .seqrow label { color:#445; }
+        .seqrow select, .seqrow button { font-family:'Roboto',sans-serif;
+            font-size:.95em; padding:5px 10px; border-radius:5px;
+            border:1px solid #c3d3e6; background:#fff; color:#223; }
+        .seqrow button { background:#0056b3; color:#fff; border-color:#0056b3;
+            font-weight:500; cursor:pointer; }
+        .seqrow button:hover { background:#003d80; }
+        .seqrow button.sec { background:#fff; color:#0056b3; }
+        .seqrow button.sec:hover { background:#e7eff8; }
+        .seqrow .busy { color:#667; font-style:italic; }
+        .seqres { margin-top:12px; }
+        .seqres:empty { display:none; }
+        .hitcard { background:#fff; border:1px solid #dce6f2; border-left:4px solid #999;
+            border-radius:6px; padding:10px 13px; margin-bottom:8px; }
+        .hitcard.exact { border-left-color:#1a7f37; }
+        .hitcard.new_variant { border-left-color:#b8860b; }
+        .belowlab { display:inline-block; background:#fdeaea; color:#a32626;
+            font-size:.76em; font-weight:700; padding:1px 7px; border-radius:9px;
+            margin-right:6px; letter-spacing:.2px; }
+        .hitcard.none { border-left-color:#999; }
+        .hitcard .hl { font-size:.95em; font-weight:600; color:#223; }
+        .hitcard .hl .locus { font-style:italic; }
+        .hitcard .call { font-weight:700; }
+        .hitcard.exact .call { color:#1a7f37; }
+        .hitcard.new_variant .call { color:#8a6400; }
+        .hitcard.none .call { color:#777; }
+        .hitcard .meta { font-size:.8em; color:#667; margin-top:3px;
+            font-family:ui-monospace,Menlo,Consolas,monospace; }
+        .hitcard .why { font-size:.82em; color:#555; margin-top:5px; }
+        .hitcard .acts { margin-top:7px; display:flex; gap:8px; flex-wrap:wrap; }
+        .hitcard .acts button { font-size:.78em; padding:3px 9px;
+            border:1px solid #0056b3; background:#fff; color:#0056b3;
+            border-radius:4px; cursor:pointer; font-family:'Roboto',sans-serif; }
+        .hitcard .acts button:hover { background:#0056b3; color:#fff; }
+        .seqnote { font-size:.78em; color:#777; margin-top:4px; }
+        .seqwarn { font-size:.8em; color:#8a6400; background:#fff8e6;
+            border:1px solid #f0dca8; border-radius:5px; padding:6px 9px;
+            margin-top:8px; }
+        .alt { font-size:.8em; color:#667; margin-top:6px; }
+        .alt table { border-collapse:collapse; margin-top:3px; }
+        .alt td { padding:1px 10px 1px 0; font-family:ui-monospace,Menlo,Consolas,monospace; }
+
+        .intro { background: #eef4fb; border-left: 4px solid #0056b3; border-radius: 0 6px 6px 0;
+            padding: 12px 16px; margin: 0 0 16px; font-size: .92em; }
+        .intro code { background: #fff; padding: 1px 5px; border-radius: 3px; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px,1fr));
+            gap: 10px; margin: 0 0 18px; }
+        .card { border: 1px solid #e3e8ef; border-radius: 6px; padding: 10px 12px; text-align: center; }
+        .card .big { font-size: 1.6em; font-weight: 700; color: #0056b3; line-height: 1.2; }
+        .card .lbl { font-size: .68em; text-transform: uppercase; letter-spacing: .6px; color: #778; font-weight: 700; }
+        .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+            padding: 12px 0; border-bottom: 1px solid #e0e0e0; margin-bottom: 12px; }
+        .controls label { display: flex; flex-direction: column; gap: 3px;
+            font-size: .68em; text-transform: uppercase; letter-spacing: .6px; color: #778; font-weight: 700; }
+        .controls input, .controls select { font-family: 'Roboto', sans-serif; font-size: .95rem;
+            padding: 7px 9px; border: 1px solid #ccd; border-radius: 5px; min-width: 115px; }
+        .controls input#q { min-width: 260px; }
+        .controls input:focus, .controls select:focus { outline: none; border-color: #0056b3; }
+        .controls button { font-family: 'Roboto', sans-serif; font-size: .9rem; font-weight: 700;
+            padding: 8px 14px; border: 0; border-radius: 5px; background: #0056b3; color: #fff; cursor: pointer; }
+        .controls button.ghost { background: #fff; color: #0056b3; border: 1px solid #ccd; }
+        .controls button:hover { background: #003d80; color: #fff; }
+        #tblwrap { border: 1px solid #e3e8ef; border-radius: 6px; overflow: auto; max-height: 68vh; }
+        #tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+        #tbl thead th { position: sticky; top: 0; background: #f4f6fb; z-index: 2; cursor: pointer;
+            text-align: left; padding: 9px 10px; border-bottom: 2px solid #e3e8ef;
+            font-size: .68rem; text-transform: uppercase; letter-spacing: .6px; color: #556; white-space: nowrap; }
+        #tbl thead th:hover { color: #0056b3; }
+        #tbl tbody td { padding: 6px 10px; border-bottom: 1px solid #eef1f6; white-space: nowrap;
+            max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+        #tbl tbody tr:hover { background: #f7f9fc; }
+        .cht { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; color: #b23c17; }
+        .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .95em; }
+        .st-complete { color: #2e7d32; font-weight: 700; }
+        .st-complete_fimH_null { color: #b06b1f; font-weight: 700; }
+        .st-incomplete { color: #889; }
+        .statline { font-size: .85em; color: #667; margin: 10px 0 0; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+        .statline button { font-family: 'Roboto', sans-serif; font-size: .8rem; padding: 3px 9px;
+            border: 1px solid #ccd; border-radius: 4px; background: #fff; color: #0056b3; cursor: pointer; }
+        details.meth { margin: 18px 0 0; font-size: .9em; }
+        details.meth summary { cursor: pointer; font-weight: 700; color: #0056b3; }
+        details.meth table { width: 100%; border-collapse: collapse; margin: 10px 0 0; font-size: .95em; }
+        details.meth td, details.meth th { border-bottom: 1px solid #eef1f6; padding: 6px 9px; text-align: left; vertical-align: top; }
+        .err { background: #fdecea; border-left: 4px solid #b00020; padding: 12px 16px; margin: 0 0 14px;
+            border-radius: 0 6px 6px 0; font-size: .92em; color: #7a0014; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Yeh Lab Internal Site</h1>
+        <h2>E.&nbsp;coli CH (fumC/fimH) Types</h2>
+    </header>
+
+    <nav>
+        <style>
+          /* Tools dropdown. Emitted with the nav so every page gets it from the
+             one definition in internal_nav.py -- there is no shared stylesheet
+             on this site, and a per-page copy is what drifts.
+
+             EVERY rule here is an OVERRIDE. The site's global tab-bar rules are
+             bare element selectors (`nav { text-align:center }`, `nav a { margin:
+             0 15px; font-weight:bold }`), so any <a> placed inside <nav> inherits
+             them -- the same trap that caught the methods sticky rail on
+             2026-11-19. Menu items must re-declare margin, weight and alignment
+             or they render as centred, bold, 30px-indented tabs. */
+          .navdd { position: relative; display: inline-block; z-index: 200; }
+          .navdd-caret { font-size: .7em; opacity: .6; margin-left: 5px;
+              vertical-align: 1px; }
+          .navdd-menu { display: none; position: absolute; top: 100%; left: 50%;
+              transform: translateX(-50%); min-width: 196px; padding: 6px 0;
+              background: #fff; border: 1px solid #e3e9f0; border-radius: 6px;
+              box-shadow: 0 6px 18px rgba(0, 0, 0, .14); text-align: left; }
+          /* :focus-within keeps it keyboard-reachable; hover alone would not. */
+          .navdd:hover > .navdd-menu,
+          .navdd:focus-within > .navdd-menu { display: block; }
+          .navdd-menu a { display: block; margin: 0; padding: 8px 16px;
+              font-weight: 500; color: #0056b3; white-space: nowrap;
+              text-decoration: none; }
+          .navdd-menu a:hover { background: #eef4fb; text-decoration: none; }
+          .navdd-menu a.here { background: #eef4fb; font-weight: 700; }
+          /* Hover is unreliable on touch, so below this width the menu is off and
+             the Tools tab falls back to its landing page, which lists the same
+             three tools as cards. */
+          @media (max-width: 700px) { .navdd-menu { display: none !important; } }
+        </style>
+        <a href="index.html" data-tab>Home</a>
+        <a href="methods.html" data-tab>Methods</a>
+        <a href="transplants.html" data-tab>Transplants</a>
+        <a href="reagents.html" data-tab>Reagents</a>
+        <span class="navdd">
+            <a href="tools.html" data-tab class="active">Tools<span class="navdd-caret">&#9662;</span></a>
+            <span class="navdd-menu">
+                <a href="flow.html">Flow</a>
+                <a href="scseq-annotator.html">Annotator</a>
+                <a href="ch-typing.html">CH Typing</a>
+            </span>
+        </span>
+        <a href="journal-watch.html" data-tab>Journal Watch</a>
+        <a href="grants.html" data-tab>Grants</a>
+    </nav>
+
+    <div class="container" id="search">
+        <div id="loaderr"></div>
+        <div class="intro">
+            A <strong>CH type</strong> is written <code>&lt;fumC allele&gt;-&lt;fimH allele&gt;</code>
+            &mdash; e.g. <span class="cht">40-30</span>, the pandemic multidrug-resistant
+            <em>E.&nbsp;coli</em> ST131-<em>H</em>30 subclone. <code>fimH</code> allele
+            <code>0</code> means <strong>fimH-null</strong>, a deliberate character state in
+            this scheme, not a missing value. An empty CH type means the scheme defines no
+            type for that result &mdash; see the <code>Status</code> column.
+            CH typing predicts MLST sequence type at about 95% accuracy, but
+            <strong>no STs are called here</strong>: that needs the other six Achtman loci.
+            <span id="ver" style="color:#778"></span>
+        </div>
+        <div class="seqbox">
+            <h3>Search by sequence</h3>
+            <p class="hint">Paste a <em>fumC</em> or <em>fimH</em> sequence &mdash;
+            FASTA or plain, either strand, with or without flanking sequence &mdash;
+            and get the allele back with every matching strain. Nothing is
+            uploaded: the allele database is downloaded to your browser and the
+            comparison runs here.</p>
+            <textarea id="sq" spellcheck="false"
+              placeholder="&gt;my_isolate_fimH&#10;ACCTTGCGCCTGCCGTGAATGTGGGGCAAAACCTGGTCGTAGATCTTTCGA&#10;&hellip;"></textarea>
+            <div class="seqrow">
+              <label for="sloc">Locus</label>
+              <select id="sloc">
+                <option value="both">both (let the sequence decide)</option>
+                <option value="fumC">fumC only</option>
+                <option value="fimH">fimH only</option>
+              </select>
+              <button type="button" id="sgo">Search</button>
+              <button type="button" id="sclr" class="sec">Clear</button>
+              <span id="sstat"></span>
+            </div>
+            <div class="seqres" id="sres"></div>
+        </div>
+
+        <div class="cards" id="cards"></div>
+
+        <div class="controls">
+            <label>Free text<input id="q" type="search" placeholder="strain, serotype, host, country, accession&hellip;"></label>
+            <label>CH type<select id="fch"><option value="">any</option></select></label>
+            <label>fumC<input id="ffumc" type="text" placeholder="e.g. 40" size="6"></label>
+            <label>fimH<input id="ffimh" type="text" placeholder="e.g. 30" size="6"></label>
+            <label>Country<select id="fcountry"><option value="">any</option></select></label>
+            <label>Status<select id="fstatus"><option value="">any</option>
+                <option value="complete">complete</option>
+                <option value="complete_fimH_null">complete_fimH_null</option>
+                <option value="incomplete">incomplete</option></select></label>
+            <button class="ghost" id="reset">Reset</button>
+            <button id="dl">Download filtered TSV</button>
+        </div>
+
+        <div id="tblwrap"><table id="tbl"><thead><tr><th data-k="accession">Assembly<span class="ar"></span></th><th data-k="ch_type">CH type<span class="ar"></span></th><th data-k="ch_type_status">Status<span class="ar"></span></th><th data-k="fumC_allele">fumC<span class="ar"></span></th><th data-k="fimH_allele">fimH<span class="ar"></span></th><th data-k="strain_label">Strain<span class="ar"></span></th><th data-k="serotype">Serotype<span class="ar"></span></th><th data-k="host">Host<span class="ar"></span></th><th data-k="isolation_source">Source<span class="ar"></span></th><th data-k="country">Country<span class="ar"></span></th><th data-k="collection_date">Collected<span class="ar"></span></th><th data-k="n_contigs">Contigs<span class="ar"></span></th></tr></thead><tbody></tbody></table></div>
+        <p class="statline"><span id="cnt"></span><span id="pg"></span></p>
+
+        <details class="meth">
+            <summary>Method, and the caveats that matter before you use a call</summary>
+            <p style="font-size:.95em;color:#556">Every parameter below is published;
+            none was chosen by us. Loaded from the dataset's own index file.</p>
+            <table><thead><tr><th>Step</th><th>Setting</th><th>Source</th></tr></thead>
+            <tbody id="methbody"></tbody></table>
+            <h4 style="margin:16px 0 4px;color:#0056b3">Caveats</h4>
+            <ul id="caveats" style="font-size:.95em"></ul>
+            <h4 style="margin:16px 0 4px;color:#0056b3">References</h4>
+            <ul id="refs" style="font-size:.9em"></ul>
+        </details>
+    </div>
+
+    <footer>
+        <p>Yeh Lab Internal Site &middot; not indexed, not public</p>
+    </footer>
+
+    <script>
+const TOKEN_KEY = 'ayeh-lab-gh-token';
+/* ===== Private data access (lab-internal repo, authenticated) ===== */
+const GH_REPO_INT = 'acyeh-lab/lab-internal';
+function ghSetupToken() {
+    const cur = localStorage.getItem(TOKEN_KEY);
+    const msg = cur
+        ? 'GitHub token is set. Enter a new one to replace, or leave blank to keep current:'
+        : 'This page reads private lab data.\n\n'
+          + 'Create a token at: github.com/settings/tokens\n\n'
+          + 'If you OWN acyeh-lab: a FINE-GRAINED token, Repository access =\n'
+          + 'acyeh-lab/lab-internal, Permissions > Contents = Read and write.\n\n'
+          + 'If you are a COLLABORATOR: a CLASSIC token with the "repo" scope.\n'
+          + 'Fine-grained tokens do not work for collaborators on a personal\n'
+          + 'account\u2019s repository \u2014 see [Prot 701] on the Methods tab,\n'
+          + 'or the Access levels page.\n\nPaste token:';
+    const t = prompt(msg);
+    if (t === null) return;
+    if (t.trim()) localStorage.setItem(TOKEN_KEY, t.trim());
+}
+// Uses the raw media type so files >1MB work (the JSON contents API caps at 1MB).
+// Caches the body + ETag in localStorage and revalidates with If-None-Match:
+// GitHub answers 304 with an empty body when nothing changed, so repeat loads
+// cost one round-trip instead of re-downloading the whole file uncompressed.
+async function ghFetchJSON(file) {
+    if (!localStorage.getItem(TOKEN_KEY)) {
+        ghSetupToken();
+        if (!localStorage.getItem(TOKEN_KEY)) throw new Error('No token provided');
+    }
+    const CK = 'ghcache:' + file;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) { cached = null; }
+
+    const headers = { 'Authorization': 'token ' + localStorage.getItem(TOKEN_KEY),
+                      'Accept': 'application/vnd.github.raw' };
+    if (cached && cached.etag) headers['If-None-Match'] = cached.etag;
+
+    const r = await fetch('https://api.github.com/repos/' + GH_REPO_INT + '/contents/' + file
+                          + '?ref=main', { headers: headers });
+
+    if (r.status === 304 && cached) return JSON.parse(cached.body);
+    if (r.status === 401) {                  // the credential itself is bad
+        localStorage.removeItem(TOKEN_KEY);
+        throw new Error('Token rejected (HTTP 401) \u2014 it is expired or '
+            + 'invalid. Reload the page to enter a new one.');
+    }
+    if (r.status === 403 || r.status === 404) {
+        // NOT a bad token, so do NOT clear it. 404 = this GitHub account
+        // cannot see the repo; 403 = forbidden, or rate-limited. Clearing
+        // here used to log people out of Reagents the moment they opened a
+        // page they have no access to \u2014 every page shares one token key.
+        throw new Error('No access to ' + GH_REPO_INT + ' (HTTP ' + r.status + '). '
+            + 'Your token is probably fine \u2014 this GitHub account has not been '
+            + 'added to that repository. Ask Albert for a collaborator invite, '
+            + 'accept it, then reload. Your other pages keep working.');
+    }
+    if (!r.ok) {
+        if (cached) return JSON.parse(cached.body);   // serve stale rather than fail
+        throw new Error('HTTP ' + r.status);
+    }
+    const text = await r.text();
+    const etag = r.headers.get('ETag');
+    if (etag) {
+        // localStorage is ~5MB per origin; drop this cache entry rather than break the page
+        try { localStorage.setItem(CK, JSON.stringify({ etag: etag, body: text })); }
+        catch (e) { try { localStorage.removeItem(CK); } catch (e2) {} }
+    }
+    return JSON.parse(text);
+}
+
+
+const SHOW = ["accession", "ch_type", "ch_type_status", "fumC_allele", "fimH_allele", "strain_label", "serotype", "host", "isolation_source", "country", "collection_date", "n_contigs"];
+const NUMERIC = ["fumC_pident", "fimH_pident", "fim_operon_frac", "n_contigs"];
+const PAGE = 200;
+let COLS = [], ROWS = [], I = {}, SHOW_I = [], view = [], sortK = null, sortDir = 1, page = 0;
+const $ = function(id){ return document.getElementById(id); };
+const str = function(v){ return (v === null || v === undefined) ? '' : String(v); };
+const esc = function(v){ return str(v).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+function norm(s){ return str(s).toLowerCase(); }
+
+function apply(){
+  const q = norm($('q').value).trim();
+  const qs = q ? q.split(/\s+/) : [];
+  const ch = $('fch').value, fu = $('ffumc').value.trim(),
+        fi = $('ffimh').value.trim(), co = $('fcountry').value, st = $('fstatus').value;
+  view = ROWS.filter(function(r){
+    if(ch && r[I.ch_type] !== ch) return false;
+    if(fu && str(r[I.fumC_allele]) !== fu) return false;
+    if(fi && str(r[I.fimH_allele]) !== fi) return false;
+    if(co && r[I.country] !== co) return false;
+    if(st && r[I.ch_type_status] !== st) return false;
+    if(qs.length){
+      const hay = norm(r.map(str).join(' \u0001 '));
+      for(var k=0;k<qs.length;k++){ if(hay.indexOf(qs[k]) === -1) return false; }
+    }
+    return true;
+  });
+  if(sortK){
+    const k = I[sortK];
+    const numeric = NUMERIC.indexOf(sortK) !== -1
+                 || ['fumC_allele','fimH_allele'].indexOf(sortK) !== -1;
+    view = view.slice().sort(function(a,b){
+      var x = a[k], y = b[k];
+      if(numeric){
+        const bad = function(v){ return v === '' || v === null || v === undefined; };
+        const nx = bad(x)?Infinity:+x, ny = bad(y)?Infinity:+y;
+        return nx === ny ? 0 : (nx-ny)*sortDir;
+      }
+      x = str(x); y = str(y);
+      if(x === y) return 0;
+      if(x === '') return 1;
+      if(y === '') return -1;
+      return (x < y ? -1 : 1) * sortDir;
+    });
+  }
+  page = 0; render();
+}
+
+function render(){
+  const start = page*PAGE, slice = view.slice(start, start+PAGE);
+  $('tbl').querySelector('tbody').innerHTML = slice.map(function(r){
+    return '<tr>' + SHOW.map(function(c,j){
+      const raw = r[SHOW_I[j]];
+      var v = esc(raw);
+      if(c === 'ch_type') v = '<span class="cht">'+v+'</span>';
+      else if(c === 'accession') v = '<span class="mono">'+v+'</span>';
+      else if(c === 'ch_type_status') v = '<span class="st-'+esc(raw)+'">'+v+'</span>';
+      return '<td title="'+esc(raw)+'">'+v+'</td>';
+    }).join('') + '</tr>';
+  }).join('');
+  $('cnt').textContent = view.length.toLocaleString()+' of '+ROWS.length.toLocaleString()+' assemblies match';
+  const pages = Math.max(1, Math.ceil(view.length/PAGE));
+  $('pg').innerHTML = pages > 1
+    ? 'page '+(page+1)+' of '+pages+' <button id="prev">prev</button> <button id="next">next</button>' : '';
+  if(pages > 1){
+    $('prev').onclick = function(){ if(page>0){ page--; render(); $('search').scrollIntoView(); } };
+    $('next').onclick = function(){ if(page<pages-1){ page++; render(); $('search').scrollIntoView(); } };
+  }
+}
+
+function boot(D){
+  COLS = D.cols; ROWS = D.rows;
+  I = {}; COLS.forEach(function(c,i){ I[c] = i; });
+  SHOW_I = SHOW.map(function(c){ return I[c]; });
+
+  // Fill the filter dropdowns from the data, so they can never list a value
+  // the table does not contain.
+  const chc = {}, coc = {};
+  ROWS.forEach(function(r){
+    if(r[I.ch_type_status] && r[I.ch_type_status].indexOf('complete') === 0) chc[r[I.ch_type]] = (chc[r[I.ch_type]]||0)+1;
+    if(r[I.country]) coc[r[I.country]] = (coc[r[I.country]]||0)+1;
+  });
+  $('fch').innerHTML = '<option value="">any</option>' + Object.keys(chc)
+    .sort(function(a,b){ return chc[b]-chc[a] || (a<b?-1:1); })
+    .map(function(k){ return '<option value="'+esc(k)+'">'+esc(k)+' ('+chc[k].toLocaleString()+')</option>'; }).join('');
+  $('fcountry').innerHTML = '<option value="">any</option>' + Object.keys(coc).sort()
+    .map(function(k){ return '<option value="'+esc(k)+'">'+esc(k)+' ('+coc[k].toLocaleString()+')</option>'; }).join('');
+
+  ['q','ffumc','ffimh'].forEach(function(id){ $(id).addEventListener('input', apply); });
+  ['fch','fcountry','fstatus'].forEach(function(id){ $(id).addEventListener('change', apply); });
+  $('reset').onclick = function(){
+    ['q','ffumc','ffimh'].forEach(function(id){ $(id).value=''; });
+    ['fch','fcountry','fstatus'].forEach(function(id){ $(id).value=''; });
+    sortK = null;
+    Array.prototype.forEach.call(document.querySelectorAll('#tbl thead .ar'), function(s){ s.textContent=''; });
+    apply();
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('#tbl thead th'), function(th){
+    th.onclick = function(){
+      const k = th.dataset.k;
+      sortDir = (sortK === k) ? -sortDir : 1; sortK = k;
+      Array.prototype.forEach.call(document.querySelectorAll('#tbl thead .ar'), function(s){ s.textContent=''; });
+      th.querySelector('.ar').textContent = sortDir>0 ? ' \u25b2' : ' \u25bc';
+      apply();
+    };
+  });
+  $('dl').onclick = function(){
+    const lines = [COLS.join('\t')].concat(view.map(function(r){ return r.map(str).join('\t'); }));
+    const blob = new Blob([lines.join('\n')], {type:'text/tab-separated-values'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'ch_types_filtered.tsv'; a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  apply();
+}
+
+function showIndex(ix){
+  if(!ix || !ix.counts) return;
+  const c = ix.counts, f = function(n){ return (n||0).toLocaleString(); };
+  $('cards').innerHTML = [
+    ['assemblies', 'Assemblies'], ['complete_ch_type', 'Complete CH type'],
+    ['distinct_ch_types', 'Distinct CH types'],
+    ['distinct_fumC_alleles_observed', 'fumC alleles'],
+    ['distinct_fimH_alleles_observed', 'fimH alleles'],
+    ['complete_fimH_null', 'fimH-null']
+  ].map(function(p){
+    return '<div class="card"><div class="big">'+f(c[p[0]])+'</div><div class="lbl">'+p[1]+'</div></div>';
+  }).join('');
+  $('ver').textContent = ix.version || '';
+  if(ix.method){
+    $('methbody').innerHTML = ix.method.map(function(m){
+      return '<tr><td><strong>'+esc(m.step)+'</strong></td><td>'+esc(m.value)+'</td><td>'+esc(m.source)+'</td></tr>';
+    }).join('');
+  }
+  if(ix.caveats){
+    $('caveats').innerHTML = ix.caveats.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('');
+  }
+  if(ix.references){
+    $('refs').innerHTML = ix.references.map(function(r){
+      return '<li>'+esc(r.citation)+' <a href="https://doi.org/'+esc(r.doi)+'">doi:'+esc(r.doi)+'</a><br>'
+           + '<em>'+esc(r.role)+'</em></li>';
+    }).join('');
+  }
+}
+
+(function(){
+  const tb = document.getElementById('tbl').querySelector('tbody');
+  tb.innerHTML = '<tr><td colspan="99" style="padding:14px;color:#778">Loading from the private lab-internal repository&hellip;</td></tr>';
+  // The index is small; load it first so the headline numbers and the method
+  // table come from the dataset itself and can never be a stale hardcoded value.
+  ghFetchJSON('ch-typing-index.json')
+    .then(showIndex)
+    .catch(function(e){ console.warn('index unavailable:', e.message); })
+    .then(function(){ return ghFetchJSON('ch-typing-data.json'); })
+    .then(boot)
+    .catch(function(e){
+      document.getElementById('loaderr').innerHTML =
+        '<div class="err"><strong>Could not load the data.</strong><br>' + esc(e.message) + '</div>';
+      tb.innerHTML = '<tr><td colspan="99" style="padding:14px;color:#778">No data loaded.</td></tr>';
+    });
+})();
+/* ch_match.js -- client-side fumC / fimH allele matcher.
+ *
+ * WHY THIS EXISTS
+ * ---------------
+ * The CH-typing page is served from GitHub Pages, a static host. There is no
+ * server to run `blastn` on, so a pasted sequence has to be matched in the
+ * browser. This file is therefore a REIMPLEMENTATION of CHTyper's BLAST step,
+ * and it is held to the published parameters rather than to anything invented:
+ *
+ *   Roer L, Tchesnokova V, Allesoe R, et al. Development of a web tool for
+ *   Escherichia coli subtyping based on fimH alleles. J Clin Microbiol
+ *   2017;55:2538-2543. doi:10.1128/JCM.00737-17
+ *
+ *     - minimum identity      95%
+ *     - minimum aligned length 60% of the reference allele
+ *     - "Perfect identity hits (%ID of 100) reports the corresponding fimH
+ *        allele whereas nonperfect hits (100 > %ID > 95) report an 'unknown
+ *        or presumptive new variant'"
+ *
+ * WHAT IT IS NOT
+ * --------------
+ * It is UNGAPPED. Seeds vote for a diagonal and the allele is then compared
+ * base-for-base along it. A query carrying an INSERTION OR DELETION relative
+ * to its nearest allele therefore scores LOWER here than `blastn` would score
+ * it, because blastn can open a gap and this cannot. The consequence is
+ * one-directional and never invents a call: such a query can fall from
+ * "presumptive new variant" into "no call", but it can never be promoted to an
+ * exact allele it does not match. `code/validate_matcher.py` measures how
+ * often this differs from blastn on real data.
+ *
+ * An `N` -- in the query or in an allele -- never matches a base. That is
+ * deliberate: `makeblastdb` converts the alignment gaps in fimH2444 and
+ * fimH2528 to `N`, so this keeps the browser and the cluster run consistent.
+ *
+ * Pure ES5-compatible functions, no dependencies, usable from node or a page.
+ */
+
+var CH_MIN_ID = 95.0;    // Roer 2017
+var CH_MIN_COV = 0.60;   // Roer 2017
+var CH_SEED_K = 14;      // seed length for diagonal finding
+var CH_SEED_STRIDE = 7;  // sample an allele seed every N bases
+var CH_MAX_QUERY = 500000; // guard: a Map over every query k-mer must fit
+
+/* IUPAC ambiguity -> N. Anything that is not a base becomes a never-match. */
+var CH_IUPAC = "RYSWKMBDHVN";
+
+function chRevComp(s) {
+    var out = new Array(s.length);
+    for (var i = 0, j = s.length - 1; i < s.length; i++, j--) {
+        var c = s.charCodeAt(i);
+        out[j] = c === 65 ? "T" : c === 84 ? "A" : c === 67 ? "G"
+               : c === 71 ? "C" : "N";
+    }
+    return out.join("");
+}
+
+/* Clean whatever was pasted into a bare nucleotide string.
+ * Handles: FASTA headers, multiple records, whitespace, line numbers from
+ * .seq files, lowercase, RNA (U), and IUPAC ambiguity codes from a Sanger
+ * basecall. Returns the sequence plus everything it had to change, so the
+ * page can show the user what was interpreted rather than silently guessing.
+ */
+function chNormalizeQuery(raw) {
+    var notes = [], headers = [];
+    var lines = String(raw == null ? "" : raw).split(/\r?\n/);
+    var kept = [];
+    for (var i = 0; i < lines.length; i++) {
+        var ln = lines[i];
+        if (/^\s*[>;]/.test(ln)) { headers.push(ln.replace(/^\s*[>;]\s*/, "").trim()); continue; }
+        kept.push(ln);
+    }
+    if (headers.length > 1) {
+        notes.push(headers.length + " FASTA records pasted; only the "
+                   + "concatenated sequence is searched -- paste one at a time "
+                   + "for a per-record answer");
+    }
+    var s = kept.join("").toUpperCase().replace(/[\s\d_\-\.\*]/g, "");
+    var nU = (s.match(/U/g) || []).length;
+    if (nU) { s = s.replace(/U/g, "T"); notes.push(nU + " U treated as T (RNA input)"); }
+
+    var amb = 0, bad = 0, out = "";
+    for (var k = 0; k < s.length; k++) {
+        var ch = s.charAt(k);
+        if (ch === "A" || ch === "C" || ch === "G" || ch === "T") { out += ch; }
+        else if (CH_IUPAC.indexOf(ch) >= 0) { out += "N"; amb++; }
+        else { bad++; }
+    }
+    if (amb) notes.push(amb + " ambiguous base" + (amb > 1 ? "s" : "")
+                        + " treated as N (an N never matches)");
+    if (bad) notes.push(bad + " non-nucleotide character"
+                        + (bad > 1 ? "s" : "") + " discarded");
+    var truncated = false;
+    if (out.length > CH_MAX_QUERY) {
+        out = out.substring(0, CH_MAX_QUERY);
+        truncated = true;
+        notes.push("query truncated to " + CH_MAX_QUERY.toLocaleString()
+                   + " nt; for a whole assembly use code/ch_type.py on the cluster");
+    }
+    return { seq: out, notes: notes, headers: headers, truncated: truncated };
+}
+
+/* Map every k-mer of the query to the positions it starts at. */
+function chIndexQuery(q, k) {
+    var idx = new Map();
+    var lim = q.length - k;
+    for (var i = 0; i <= lim; i++) {
+        var km = q.substr(i, k);
+        if (km.indexOf("N") >= 0) continue;
+        var at = idx.get(km);
+        if (at === undefined) idx.set(km, [i]); else if (at.length < 64) at.push(i);
+    }
+    return idx;
+}
+
+/* Score one allele against the query along a single diagonal.
+ * diag = queryPos - allelePos. Only the overlapping region is scored, which
+ * is what blastn's local alignment does.
+ */
+function chScoreDiagonal(q, a, diag) {
+    var aStart = Math.max(0, -diag);
+    var aEnd = Math.min(a.length, q.length - diag);
+    var alnLen = aEnd - aStart;
+    if (alnLen <= 0) return null;
+    var match = 0;
+    for (var ai = aStart; ai < aEnd; ai++) {
+        var ac = a.charAt(ai);
+        if (ac === "N") continue;                 // N never matches
+        if (ac === q.charAt(ai + diag)) match++;
+    }
+    return {
+        alnLen: alnLen, match: match,
+        pident: (100 * match) / alnLen,
+        cov: alnLen / a.length,
+        aStart: aStart, aEnd: aEnd,
+        qStart: aStart + diag, qEnd: aEnd + diag
+    };
+}
+
+/* Best ungapped hit of one allele against one strand of the query. */
+function chBestForAllele(q, qIdx, a) {
+    var votes = new Map();
+    for (var ai = 0; ai + CH_SEED_K <= a.length; ai += CH_SEED_STRIDE) {
+        var km = a.substr(ai, CH_SEED_K);
+        if (km.indexOf("N") >= 0) continue;
+        var hits = qIdx.get(km);
+        if (hits === undefined) continue;
+        for (var h = 0; h < hits.length; h++) {
+            var d = hits[h] - ai;
+            votes.set(d, (votes.get(d) || 0) + 1);
+        }
+    }
+    if (votes.size === 0) return null;
+    /* Score the best-supported diagonals. More than one matters when the
+     * query has an indel: each side of it votes for a different diagonal. */
+    var ds = Array.from(votes.keys());
+    ds.sort(function (x, y) { return votes.get(y) - votes.get(x); });
+    var best = null;
+    var tryN = Math.min(ds.length, 3);
+    for (var i = 0; i < tryN; i++) {
+        var sc = chScoreDiagonal(q, a, ds[i]);
+        if (sc === null) continue;
+        if (best === null || sc.match > best.match) best = sc;
+    }
+    return best;
+}
+
+/* Search one locus. `db` is {names:[], seqs:[]} from ch-alleles.json.
+ * Returns the ranked hits that clear Roer's identity and coverage gates,
+ * each already classified.
+ */
+function chSearchLocus(querySeq, db, maxHits) {
+    maxHits = maxHits || 25;
+    var strands = [{ name: "plus", seq: querySeq },
+                   { name: "minus", seq: chRevComp(querySeq) }];
+    var byAllele = new Map();
+    /* The best hit that FAILED the published gates. It is never a call and is
+     * never ranked with the real hits -- it exists only so a query that clears
+     * nothing can still be told what it was closest to, instead of returning a
+     * bare "no match" that looks identical to a broken search. Surfacing it is
+     * Albert's ask (2026-12-10, "or closest match"); keeping it out of `hits`
+     * is Roer 2017, which calls nothing below 95%. */
+    var below = null;
+
+    for (var s = 0; s < strands.length; s++) {
+        var q = strands[s].seq;
+        if (q.length < CH_SEED_K) continue;
+        var qIdx = chIndexQuery(q, CH_SEED_K);
+        for (var i = 0; i < db.seqs.length; i++) {
+            var sc = chBestForAllele(q, qIdx, db.seqs[i]);
+            if (sc === null) continue;
+            if (sc.pident < CH_MIN_ID || sc.cov < CH_MIN_COV) {
+                /* Rank rejects on identity, then coverage -- the same order
+                 * used for real hits, minus the perfect-first tier. */
+                if (below === null || sc.pident > below.pident ||
+                    (sc.pident === below.pident && sc.cov > below.cov)) {
+                    below = sc;
+                    below.allele = db.names[i];
+                    below.strand = strands[s].name;
+                    below.alleleLen = db.seqs[i].length;
+                }
+                continue;
+            }
+            sc.allele = db.names[i];
+            sc.strand = strands[s].name;
+            sc.alleleLen = db.seqs[i].length;
+            var prev = byAllele.get(sc.allele);
+            if (prev === undefined || sc.match > prev.match) byAllele.set(sc.allele, sc);
+        }
+    }
+
+    var hits = Array.from(byAllele.values());
+    /* Rank exactly as code/ch_type.py ranks blastn's hits:
+     * perfect first, then identity, then coverage, then absolute matches. */
+    hits.forEach(function (h) {
+        h.perfect = (h.pident === 100 && h.alnLen === h.alleleLen);
+    });
+    hits.sort(function (x, y) {
+        if (x.perfect !== y.perfect) return x.perfect ? -1 : 1;
+        if (y.pident !== x.pident) return y.pident - x.pident;
+        if (y.cov !== x.cov) return y.cov - x.cov;
+        return y.match - x.match;
+    });
+    var out = hits.slice(0, maxHits);
+    /* Carried as a property so the returned value stays an ordinary array of
+     * hits: every existing caller iterates it and is unaffected.
+     *
+     * It MUST be attached after the slice. Setting it on `hits` and then
+     * returning `hits.slice(...)` silently drops it -- slice() copies the
+     * elements, not the array's own properties -- which is exactly the bug
+     * the first version of this had. */
+    out.below = below;
+    return out;
+}
+
+/* Apply the published decision rule to the ranked hits of one locus.
+ * Returns {status, alleles, hit, note} where status is one of:
+ *   "exact"       -- %ID 100 over the full allele: report the allele number(s)
+ *   "new_variant" -- 100 > %ID > 95: "unknown or presumptive new variant"
+ *   "none"        -- nothing cleared 95% identity / 60% coverage
+ */
+function chClassifyHits(hits, db) {
+    if (!hits.length) {
+        var b = hits.below || null;
+        return {
+            status: "none", alleles: [], nearest: [], hit: null, below: b,
+            note: "No allele reached the published minimum of 95% identity "
+                + "over at least 60% of its length."
+                + (b ? " The closest in the database is " + b.allele + " at "
+                       + b.pident.toFixed(2) + "% identity over "
+                       + (100 * b.cov).toFixed(0) + "% of its length, which is "
+                       + "below the threshold and is NOT a call. "
+                       /* Name the gate that actually failed -- "too short" and
+                          "too divergent" need different fixes from the user. */
+                       + (b.cov < CH_MIN_COV
+                          ? "It failed on COVERAGE: the pasted sequence spans "
+                            + "only " + (100 * b.cov).toFixed(0) + "% of that "
+                            + "allele, where at least "
+                            + (100 * CH_MIN_COV).toFixed(0) + "% is required. "
+                            + "Paste the full fragment."
+                          : "It failed on IDENTITY: " + b.pident.toFixed(2)
+                            + "% against a floor of " + CH_MIN_ID + "%. A real "
+                            + "fumC or fimH fragment does not normally land "
+                            + "here, so check the sequence is the right gene.")
+                     : " No allele in the database shares enough sequence with "
+                       + "this query to compare against at all, which normally "
+                       + "means it is neither fumC nor fimH.")
+        };
+    }
+    var top = hits[0];
+    if (top.perfect) {
+        /* An allele sequence shared by more than one allele number is
+         * genuinely ambiguous. Report every name; do not choose. */
+        var tied = hits.filter(function (h) {
+            return h.perfect && h.pident === 100 && h.alnLen === h.alleleLen
+                && h.match === top.match && h.alleleLen === top.alleleLen;
+        }).map(function (h) { return h.allele; });
+        var names = tied.length ? tied : [top.allele];
+        return {
+            status: "exact", alleles: names, nearest: names, hit: top,
+            note: names.length > 1
+                ? ("This sequence is listed in the allele database under "
+                   + names.length + " allele numbers (" + names.join(", ")
+                   + "); the database itself does not distinguish them.")
+                : ""
+        };
+    }
+    /* A query can sit the SAME distance from several alleles at once --
+     * 84% of fumC and 91% of fimH alleles have another allele exactly one
+     * base away, so this is common, not exotic. Report every co-equal
+     * nearest allele; naming only the first would hide the ambiguity. */
+    var near = hits.filter(function (h) {
+        return h.pident === top.pident && h.alnLen === top.alnLen;
+    }).map(function (h) { return h.allele; });
+    return {
+        status: "new_variant", alleles: [], nearest: near, hit: top,
+        note: "Identity is " + top.pident.toFixed(2) + "% -- above the 95% "
+            + "floor but below 100%. CHTyper reports this as an unknown or "
+            + "presumptive new variant, not as allele "
+            + (near.length > 1 ? near.join(" / ") : top.allele) + "."
+            + (near.length > 1
+               ? " This query is equally close to " + near.length
+                 + " alleles (" + near.join(", ") + "), so even the nearest "
+                 + "is ambiguous."
+               : "")
+    };
+}
+
+if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+        chRevComp: chRevComp, chNormalizeQuery: chNormalizeQuery,
+        chIndexQuery: chIndexQuery, chScoreDiagonal: chScoreDiagonal,
+        chBestForAllele: chBestForAllele, chSearchLocus: chSearchLocus,
+        chClassifyHits: chClassifyHits,
+        CH_MIN_ID: CH_MIN_ID, CH_MIN_COV: CH_MIN_COV
+    };
+}
+
+
+/* ---------------------------------------------------------------- sequence
+ * Paste a fumC or fimH sequence, get the allele and every strain that carries
+ * it. The matcher itself is ch_match.js, inlined above verbatim -- the file
+ * that ships is the file code/validate_matcher.py validated against blastn
+ * (4,244/4,244 alleles, 800/800 reverse-complements and 508/508 real genomic
+ * regions reproduced blastn's own call).
+ *
+ * The allele database is ~2 MB, so it is fetched ON FIRST SEARCH rather than
+ * at page load: browsing the table should not cost a 2 MB download.
+ */
+let ALLELES = null, ALLOADING = null;
+
+function alleleDb(){
+  if(ALLELES) return Promise.resolve(ALLELES);
+  if(ALLOADING) return ALLOADING;
+  ALLOADING = ghFetchJSON('ch-alleles.json').then(function(j){
+    ALLELES = j; ALLOADING = null; return j;
+  }, function(e){ ALLOADING = null; throw e; });
+  return ALLOADING;
+}
+
+/* How many assemblies in the loaded table carry this allele at this locus. */
+function carriers(locus, allele){
+  const k = locus === 'fumC' ? I.fumC_allele : I.fimH_allele;
+  var n = 0;
+  for(var i=0;i<ROWS.length;i++){ if(str(ROWS[i][k]) === str(allele)) n++; }
+  return n;
+}
+
+/* The CH types that pair with this allele, most common first. */
+function chTypesFor(locus, allele){
+  const k = locus === 'fumC' ? I.fumC_allele : I.fimH_allele;
+  const m = {};
+  for(var i=0;i<ROWS.length;i++){
+    if(str(ROWS[i][k]) !== str(allele)) continue;
+    const t = str(ROWS[i][I.ch_type]);
+    if(t) m[t] = (m[t]||0)+1;
+  }
+  return Object.keys(m).sort(function(a,b){ return m[b]-m[a]; })
+               .map(function(t){ return {ch:t, n:m[t]}; });
+}
+
+function showInTable(locus, allele){
+  $('q').value = ''; $('fch').value = ''; $('fcountry').value = '';
+  $('fstatus').value = '';
+  $('ffumc').value = locus === 'fumC' ? str(allele) : '';
+  $('ffimh').value = locus === 'fimH' ? str(allele) : '';
+  apply();
+  $('tbl').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function hitCard(locus, cls, L){
+  const st = cls.status, h = cls.hit;
+  var head, why = cls.note ? esc(cls.note) : '';
+  if(st === 'exact'){
+    const a = cls.alleles;
+    head = '<span class="locus">'+locus+'</span> &rarr; <span class="call">'
+         + 'allele ' + a.map(esc).join(' or ') + '</span>';
+  } else if(st === 'new_variant'){
+    head = '<span class="locus">'+locus+'</span> &rarr; '
+         + '<span class="call">presumptive new variant</span>';
+  } else {
+    head = '<span class="locus">'+locus+'</span> &rarr; '
+         + '<span class="call">no match</span>';
+  }
+  var meta = '';
+  if(h){
+    meta = h.pident.toFixed(2)+'% identity &middot; '+h.alnLen+'/'+h.alleleLen
+         + ' nt aligned ('+(100*h.cov).toFixed(0)+'% of the allele) &middot; '
+         + h.strand+' strand &middot; nearest allele '+esc(h.allele);
+  } else if(cls.below){
+    /* Nothing cleared the published gates. Show what the query was closest to
+       anyway -- otherwise "no match" is indistinguishable from a search that
+       silently failed. Labelled below threshold, and deliberately given no
+       "show the assemblies" button: it is not a call. */
+    const b = cls.below;
+    meta = '<span class="belowlab">below threshold &middot; not a call</span> '
+         + b.pident.toFixed(2)+'% identity &middot; '+b.alnLen+'/'+b.alleleLen
+         + ' nt aligned ('+(100*b.cov).toFixed(0)+'% of the allele) &middot; '
+         + b.strand+' strand &middot; closest allele '+esc(b.allele);
+  }
+  var acts = '';
+  if(st === 'exact'){
+    acts = cls.alleles.map(function(a){
+      const n = carriers(locus, a);
+      const types = chTypesFor(locus, a);
+      var btn = '<button type="button" data-loc="'+locus+'" data-al="'+esc(a)
+              + '">show the '+n.toLocaleString()+' assembl'+(n===1?'y':'ies')
+              + ' with '+locus+esc(a)+'</button>';
+      if(n === 0) btn = '<span class="seqnote">No assembly in this collection '
+                      + 'carries '+locus+esc(a)+'.</span>';
+      var tl = '';
+      if(types.length){
+        tl = '<div class="alt">CH types containing '+locus+esc(a)+': '
+           + types.slice(0,8).map(function(t){
+               return '<span class="cht">'+esc(t.ch)+'</span>&nbsp;('+t.n+')'; }).join(', ')
+           + (types.length>8 ? ' &hellip; and '+(types.length-8)+' more' : '')
+           + '</div>';
+      }
+      return btn + tl;
+    }).join(' ');
+  }
+  /* An exact call is only as good as the query. Most alleles have another
+   * allele one base away, so say so on the spot rather than leaving it to the
+   * caveats nobody scrolls to. */
+  var frag = '';
+  if(st === 'exact'){
+    const nb = (L.neighbours || {});
+    var names = [];
+    for(var z=0; z<cls.alleles.length; z++){
+      const list = nb[cls.alleles[z]];
+      if(list && list.length) names = names.concat(list);
+    }
+    if(names.length){
+      frag = '<div class="seqwarn">Careful: '
+           + cls.alleles.map(function(a){ return locus+esc(a); }).join('/')
+           + ' has ' + names.length + ' allele'
+           + (names.length>1 ? 's' : '') + ' exactly ONE base away ('
+           + names.slice(0,6).map(function(a){ return locus+esc(a); }).join(', ')
+           + (names.length>6 ? ', …' : '')
+           + '). A single miscalled base would land on one of those and be '
+           + 'reported as a confident 100% match to the wrong allele. '
+           + ((L.n_with_neighbour && L.n_alleles)
+              ? 'This is true of ' + Math.round(100*L.n_with_neighbour/L.n_alleles)
+                + '% of ' + locus + ' alleles. ' : '')
+           + 'Confirm on clean double-stranded sequence before acting on it.</div>';
+    }
+  }
+
+  var alts = '';
+  if(st === 'new_variant' && cls.nearest && cls.nearest.length > 1){
+    alts = '<div class="alt">Equally close: '
+         + cls.nearest.map(function(a){ return locus+esc(a); }).join(', ')
+         + '</div>';
+  }
+  return '<div class="hitcard '+st+'"><div class="hl">'+head+'</div>'
+       + (meta ? '<div class="meta">'+meta+'</div>' : '')
+       + (why ? '<div class="why">'+why+'</div>' : '')
+       + frag
+       + alts
+       + (acts ? '<div class="acts">'+acts+'</div>' : '')
+       + '</div>';
+}
+
+function runSeqSearch(){
+  const raw = $('sq').value;
+  const out = $('sres'), st = $('sstat');
+  const want = $('sloc').value;
+  const norm = chNormalizeQuery(raw);
+  out.innerHTML = '';
+  if(norm.seq.length < 40){
+    out.innerHTML = '<div class="seqwarn">Paste at least 40 nucleotides. '
+      + 'CHTyper needs 60% of a ~469 nt (fumC) or ~489 nt (fimH) allele, so a '
+      + 'useful query is roughly 280 nt or more.</div>';
+    return;
+  }
+  st.textContent = 'loading the allele database…';
+  st.className = 'busy';
+  alleleDb().then(function(db){
+    st.textContent = 'searching ' + norm.seq.length.toLocaleString() + ' nt…';
+    /* yield to the browser so the status line paints before the scan */
+    setTimeout(function(){
+      const t0 = Date.now();
+      const loci = want === 'both' ? ['fumC','fimH'] : [want];
+      var parts = [];
+      for(var i=0;i<loci.length;i++){
+        const L = loci[i];
+        const LO = db.loci[L];
+        const sub = {names: LO.names, seqs: LO.seqs};
+        const hits = chSearchLocus(norm.seq, sub, 25);
+        parts.push(hitCard(L, chClassifyHits(hits, sub), LO));
+      }
+      var head = '';
+      if(norm.notes.length){
+        head = '<div class="seqwarn">' + norm.notes.map(esc).join('<br>') + '</div>';
+      }
+      out.innerHTML = head + parts.join('')
+        + '<div class="seqnote">Searched ' + norm.seq.length.toLocaleString()
+        + ' nt against ' + (db.loci.fumC.n_alleles + db.loci.fimH.n_alleles).toLocaleString()
+        + ' published alleles, both strands, in ' + (Date.now()-t0) + ' ms. '
+        + 'Thresholds are CHTyper’s: 95% identity over at least 60% of the '
+        + 'allele (Roer 2017). Matching is ungapped, so a query with an '
+        + 'insertion or deletion scores lower here than blastn would score it.</div>';
+      st.textContent = ''; st.className = '';
+      /* wire the show-in-table buttons */
+      const bs = out.querySelectorAll('.acts button');
+      for(var b=0;b<bs.length;b++){
+        bs[b].onclick = function(){
+          showInTable(this.getAttribute('data-loc'), this.getAttribute('data-al'));
+        };
+      }
+    }, 0);
+  }, function(e){
+    st.textContent = ''; st.className = '';
+    out.innerHTML = '<div class="seqwarn">Could not load the allele database: '
+                  + esc(e && e.message ? e.message : e) + '</div>';
+  });
+}
+
+$('sgo').onclick = runSeqSearch;
+$('sclr').onclick = function(){
+  $('sq').value = ''; $('sres').innerHTML = ''; $('sstat').textContent = '';
+};
+$('sq').addEventListener('keydown', function(e){
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter') runSeqSearch();
+});
+
+    </script>
+</body>
+</html>
