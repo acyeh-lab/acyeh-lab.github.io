@@ -31,6 +31,31 @@
             font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.78em;
             line-height:1.35; border:1px solid #c3d3e6; border-radius:5px;
             padding:8px; resize:vertical; background:#fff; color:#223; }
+        /* One pane per locus. Side by side on a wide screen, stacked under
+           700px -- the same breakpoint the nav dropdown falls back at. */
+        .seqgrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        @media (max-width:700px){ .seqgrid { grid-template-columns:1fr; } }
+        .seqpane > label { display:block; font-size:.88em; font-weight:600;
+            color:#0056b3; margin:0 0 4px; }
+        .seqpane > label .sub { font-weight:400; color:#667; font-size:.9em; }
+        .panelen { font-size:.74em; color:#778; margin-top:3px; min-height:1.1em;
+            font-family:ui-monospace,Menlo,Consolas,monospace; }
+        .panelen.short { color:#a32626; }
+        /* The combined CH-type card, shown only when BOTH panes call an allele */
+        .chcard { background:#fff; border:1px solid #cfe3d6;
+            border-left:4px solid #1a7f37; border-radius:6px;
+            padding:10px 13px; margin-bottom:8px; }
+        .chcard.partial { border-color:#e6dcc0; border-left-color:#b8860b; }
+        .chcard .hl { font-size:.95em; font-weight:600; color:#223; }
+        .chcard .cht2 { font-weight:700; color:#1a7f37; font-size:1.1em;
+            font-family:ui-monospace,Menlo,Consolas,monospace; }
+        .chcard.partial .cht2 { color:#8a6400; }
+        .chcard .why { font-size:.82em; color:#555; margin-top:5px; }
+        .chcard .acts { margin-top:7px; display:flex; gap:8px; flex-wrap:wrap; }
+        .chcard .acts button { font-size:.78em; padding:3px 9px;
+            border:1px solid #0056b3; background:#fff; color:#0056b3;
+            border-radius:4px; cursor:pointer; font-family:'Roboto',sans-serif; }
+        .chcard .acts button:hover { background:#0056b3; color:#fff; }
         .seqrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap;
             margin-top:8px; font-size:.85em; }
         .seqrow label { color:#445; }
@@ -189,22 +214,29 @@
         </div>
         <div class="seqbox">
             <h3>Search by sequence</h3>
-            <p class="hint">Paste a <em>fumC</em> or <em>fimH</em> sequence &mdash;
-            FASTA or plain, either strand, with or without flanking sequence &mdash;
-            and get the allele back with every matching strain. Nothing is
-            uploaded: the allele database is downloaded to your browser and the
-            comparison runs here.</p>
-            <textarea id="sq" spellcheck="false"
-              placeholder="&gt;my_isolate_fimH&#10;ACCTTGCGCCTGCCGTGAATGTGGGGCAAAACCTGGTCGTAGATCTTTCGA&#10;&hellip;"></textarea>
+            <p class="hint">Paste each locus into its own box &mdash; FASTA or
+            plain, either strand, with or without flanking sequence &mdash; and
+            get the allele back with every matching strain. Fill <strong>one</strong>
+            box to type that locus alone, or <strong>both</strong> to get the
+            full CH type. Nothing is uploaded: the allele database is downloaded
+            to your browser and the comparison runs here.</p>
+            <div class="seqgrid">
+              <div class="seqpane">
+                <label for="sqf"><em>fumC</em> <span class="sub">&mdash; 469 nt fragment</span></label>
+                <textarea id="sqf" spellcheck="false"
+                  placeholder="&gt;my_isolate_fumC&#10;GCTGAACGCCTGGCTGGCCAGGAAGTGATCAGCGCCAAAGATATTCGCTAT&#10;&hellip;"></textarea>
+                <div class="panelen" id="sqfn"></div>
+              </div>
+              <div class="seqpane">
+                <label for="sqh"><em>fimH</em> <span class="sub">&mdash; 489 nt fragment</span></label>
+                <textarea id="sqh" spellcheck="false"
+                  placeholder="&gt;my_isolate_fimH&#10;ACCTTGCGCCTGCCGTGAATGTGGGGCAAAACCTGGTCGTAGATCTTTCGA&#10;&hellip;"></textarea>
+                <div class="panelen" id="sqhn"></div>
+              </div>
+            </div>
             <div class="seqrow">
-              <label for="sloc">Locus</label>
-              <select id="sloc">
-                <option value="both">both (let the sequence decide)</option>
-                <option value="fumC">fumC only</option>
-                <option value="fimH">fimH only</option>
-              </select>
               <button type="button" id="sgo">Search</button>
-              <button type="button" id="sclr" class="sec">Clear</button>
+              <button type="button" id="sclr" class="sec">Clear both</button>
               <span id="sstat"></span>
             </div>
             <div class="seqres" id="sres"></div>
@@ -940,51 +972,187 @@ function hitCard(locus, cls, L){
        + '</div>';
 }
 
-function runSeqSearch(){
-  const raw = $('sq').value;
-  const out = $('sres'), st = $('sstat');
-  const want = $('sloc').value;
+/* Filter the table to one fumC/fimH PAIR. The two allele filters in apply()
+ * are AND-ed, so this is exactly "assemblies with this CH type" -- and it
+ * works for a CH type the #fch dropdown does not list, because that dropdown
+ * is built only from rows whose status starts with "complete". */
+function showPair(fu, fi){
+  $('q').value = ''; $('fch').value = ''; $('fcountry').value = '';
+  $('fstatus').value = '';
+  $('ffumc').value = str(fu); $('ffimh').value = str(fi);
+  apply();
+  $('tbl').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+/* How many assemblies in the loaded table carry this exact pair. */
+function pairCarriers(fu, fi){
+  var n = 0;
+  for(var i=0;i<ROWS.length;i++){
+    if(str(ROWS[i][I.fumC_allele]) === str(fu)
+    && str(ROWS[i][I.fimH_allele]) === str(fi)) n++;
+  }
+  return n;
+}
+
+/* Search one pane against its OWN locus. The pane a sequence is pasted into
+ * fixes its locus; there is no "let the sequence decide" option any more. */
+function paneSearch(db, locus, raw){
   const norm = chNormalizeQuery(raw);
-  out.innerHTML = '';
+  const need = locus === 'fumC' ? 469 : 489;
   if(norm.seq.length < 40){
-    out.innerHTML = '<div class="seqwarn">Paste at least 40 nucleotides. '
-      + 'CHTyper needs 60% of a ~469 nt (fumC) or ~489 nt (fimH) allele, so a '
-      + 'useful query is roughly 280 nt or more.</div>';
+    return {locus:locus, norm:norm, need:need, tooShort:true};
+  }
+  const LO = db.loci[locus], sub = {names:LO.names, seqs:LO.seqs};
+  return {locus:locus, norm:norm, need:need, LO:LO,
+          cls:chClassifyHits(chSearchLocus(norm.seq, sub, 25), sub)};
+}
+
+/* The cost of pinning a locus per pane is a sequence pasted in the wrong box.
+ * So when a pane's own locus yields nothing at all, try the other one and say
+ * so -- this catches the mix-up instead of reporting "not E. coli fumC". */
+function xcheck(db, locus, seq){
+  const other = locus === 'fumC' ? 'fimH' : 'fumC';
+  const LO = db.loci[other], sub = {names:LO.names, seqs:LO.seqs};
+  const cls = chClassifyHits(chSearchLocus(seq, sub, 5), sub);
+  if(cls.status === 'none') return '';
+  return '<div class="seqwarn"><strong>Wrong box?</strong> This sequence '
+    + 'matches no <em>' + locus + '</em> allele, but it does match <em>'
+    + other + '</em> &mdash; '
+    + (cls.status === 'exact'
+        ? 'allele ' + cls.alleles.map(esc).join(' or ')
+        : 'a presumptive new variant, nearest '
+          + cls.nearest.map(esc).join(' / '))
+    + '. Move it to the <em>' + other + '</em> box.</div>';
+}
+
+/* The combined call. A CH type exists only when BOTH loci call an exact
+ * allele: Roer 2017 leaves a presumptive new variant uncalled rather than
+ * rounding it, so this must never synthesise a type from a near miss. */
+function chTypeCard(cf, ch){
+  if(!cf || !ch){
+    const have = cf ? 'fumC' : 'fimH', need = cf ? 'fimH' : 'fumC';
+    var body = 'A CH type is <code>&lt;fumC&gt;-&lt;fimH&gt;</code>. Only the '
+      + '<em>' + have + '</em> box was filled, so no CH type is called. Paste a '
+      + '<em>' + need + '</em> sequence into the other box to complete it.';
+    if(need === 'fimH'){
+      body += ' A strain carrying no <em>fimH</em> at all is written '
+        + '<code>&lt;fumC&gt;-0</code> &mdash; fimH-null, a real character '
+        + 'state in this scheme &mdash; but that is called from the gene being '
+        + 'ABSENT from an assembly, so it cannot be called from a pasted '
+        + 'sequence.';
+    }
+    return '<div class="chcard partial"><div class="hl">CH type &rarr; '
+      + '<span class="cht2">not called</span></div>'
+      + '<div class="why">' + body + '</div></div>';
+  }
+  if(cf.status !== 'exact' || ch.status !== 'exact'){
+    const lab = function(c){
+      return c.status === 'new_variant' ? 'presumptive new variant'
+                                        : 'no allele above threshold';
+    };
+    var bl = [];
+    if(cf.status !== 'exact') bl.push('<em>fumC</em> (' + lab(cf) + ')');
+    if(ch.status !== 'exact') bl.push('<em>fimH</em> (' + lab(ch) + ')');
+    return '<div class="chcard partial"><div class="hl">CH type &rarr; '
+      + '<span class="cht2">not called</span></div>'
+      + '<div class="why">Both loci must call an exact allele before a CH type '
+      + 'exists. Unresolved: ' + bl.join(' and ') + '. Roer 2017 leaves a '
+      + 'presumptive new variant uncalled rather than rounding it to the '
+      + 'nearest allele, so no CH type is reported here.</div></div>';
+  }
+  var pairs = [];
+  cf.alleles.forEach(function(a){
+    ch.alleles.forEach(function(b){ pairs.push([str(a), str(b)]); });
+  });
+  const shown = pairs.slice(0, 8);
+  var rows = shown.map(function(p){
+    const n = pairCarriers(p[0], p[1]);
+    return '<tr><td><strong>' + esc(p[0] + '-' + p[1]) + '</strong></td><td>'
+      + (n ? n.toLocaleString() + ' assembl' + (n === 1 ? 'y' : 'ies')
+             + ' in this collection'
+           : 'not seen in this collection') + '</td></tr>';
+  }).join('');
+  var acts = shown.filter(function(p){ return pairCarriers(p[0], p[1]) > 0; })
+    .map(function(p){
+      return '<button type="button" data-pair="1" data-fu="' + esc(p[0])
+        + '" data-fi="' + esc(p[1]) + '">Show ' + esc(p[0] + '-' + p[1])
+        + ' in the table</button>';
+    }).join('');
+  const head = pairs.length === 1
+    ? esc(pairs[0][0] + '-' + pairs[0][1])
+    : pairs.length + ' candidate CH types';
+  return '<div class="chcard"><div class="hl">CH type &rarr; '
+    + '<span class="cht2">' + head + '</span></div>'
+    + (pairs.length > 1
+        ? '<div class="why">Ambiguous: at least one of the two allele '
+          + 'sequences is listed in the database under more than one number, '
+          + 'so more than one CH type is consistent with what you pasted.'
+          + (pairs.length > 8 ? ' The first 8 are listed.' : '') + '</div>'
+        : '')
+    + '<div class="alt"><table>' + rows + '</table></div>'
+    + (acts ? '<div class="acts">' + acts + '</div>' : '')
+    + '</div>';
+}
+
+function runSeqSearch(){
+  const out = $('sres'), st = $('sstat');
+  const rawF = $('sqf').value, rawH = $('sqh').value;
+  out.innerHTML = '';
+  if(!rawF.trim() && !rawH.trim()){
+    out.innerHTML = '<div class="seqwarn">Nothing to search. Paste a sequence '
+      + 'into the <em>fumC</em> box, the <em>fimH</em> box, or both.</div>';
     return;
   }
   st.textContent = 'loading the allele database…';
   st.className = 'busy';
   alleleDb().then(function(db){
-    st.textContent = 'searching ' + norm.seq.length.toLocaleString() + ' nt…';
+    st.textContent = 'searching…';
     /* yield to the browser so the status line paints before the scan */
     setTimeout(function(){
       const t0 = Date.now();
-      const loci = want === 'both' ? ['fumC','fimH'] : [want];
-      var parts = [];
-      for(var i=0;i<loci.length;i++){
-        const L = loci[i];
-        const LO = db.loci[L];
-        const sub = {names: LO.names, seqs: LO.seqs};
-        const hits = chSearchLocus(norm.seq, sub, 25);
-        parts.push(hitCard(L, chClassifyHits(hits, sub), LO));
-      }
-      var head = '';
-      if(norm.notes.length){
-        head = '<div class="seqwarn">' + norm.notes.map(esc).join('<br>') + '</div>';
-      }
-      out.innerHTML = head + parts.join('')
-        + '<div class="seqnote">Searched ' + norm.seq.length.toLocaleString()
+      var panes = [], parts = [], nt = 0;
+      [['fumC', rawF], ['fimH', rawH]].forEach(function(p){
+        panes.push(p[1].trim() ? paneSearch(db, p[0], p[1]) : null);
+      });
+      panes.forEach(function(pn){
+        if(!pn) return;
+        if(pn.norm.notes.length){
+          parts.push('<div class="seqwarn"><em>' + pn.locus + '</em> box: '
+            + pn.norm.notes.map(esc).join('<br>') + '</div>');
+        }
+        if(pn.tooShort){
+          parts.push('<div class="seqwarn">The <em>' + pn.locus + '</em> box '
+            + 'holds only ' + pn.norm.seq.length + ' nt of sequence. Paste at '
+            + 'least 40 — and realistically the whole fragment, since '
+            + 'CHTyper needs 60% of a ~' + pn.need + ' nt allele, about '
+            + Math.ceil(pn.need * 0.6) + ' nt.</div>');
+          return;
+        }
+        nt += pn.norm.seq.length;
+        parts.push(hitCard(pn.locus, pn.cls, pn.LO));
+        if(pn.cls.status === 'none') parts.push(xcheck(db, pn.locus, pn.norm.seq));
+      });
+      const cf = panes[0] && !panes[0].tooShort ? panes[0].cls : null;
+      const ch = panes[1] && !panes[1].tooShort ? panes[1].cls : null;
+      if(cf || ch) parts.push(chTypeCard(cf, ch));
+      out.innerHTML = parts.join('')
+        + '<div class="seqnote">Searched ' + nt.toLocaleString()
         + ' nt against ' + (db.loci.fumC.n_alleles + db.loci.fimH.n_alleles).toLocaleString()
         + ' published alleles, both strands, in ' + (Date.now()-t0) + ' ms. '
+        + 'Each box is searched against its own locus only. '
         + 'Thresholds are CHTyper’s: 95% identity over at least 60% of the '
         + 'allele (Roer 2017). Matching is ungapped, so a query with an '
         + 'insertion or deletion scores lower here than blastn would score it.</div>';
       st.textContent = ''; st.className = '';
-      /* wire the show-in-table buttons */
+      /* wire both kinds of show-in-table button */
       const bs = out.querySelectorAll('.acts button');
       for(var b=0;b<bs.length;b++){
         bs[b].onclick = function(){
-          showInTable(this.getAttribute('data-loc'), this.getAttribute('data-al'));
+          if(this.hasAttribute('data-pair')){
+            showPair(this.getAttribute('data-fu'), this.getAttribute('data-fi'));
+          } else {
+            showInTable(this.getAttribute('data-loc'), this.getAttribute('data-al'));
+          }
         };
       }
     }, 0);
@@ -995,12 +1163,27 @@ function runSeqSearch(){
   });
 }
 
+/* Live nucleotide count per pane: the 40 nt floor and the ~60% coverage gate
+ * are both length gates, so the length is worth showing before a search. */
+function paneLen(taId, outId){
+  const el = $(outId), v = $(taId).value;
+  if(!v.trim()){ el.textContent = ''; el.className = 'panelen'; return; }
+  const n = chNormalizeQuery(v).seq.length;
+  el.textContent = n.toLocaleString() + ' nt';
+  el.className = n < 40 ? 'panelen short' : 'panelen';
+}
+
 $('sgo').onclick = runSeqSearch;
 $('sclr').onclick = function(){
-  $('sq').value = ''; $('sres').innerHTML = ''; $('sstat').textContent = '';
+  $('sqf').value = ''; $('sqh').value = '';
+  $('sqfn').textContent = ''; $('sqhn').textContent = '';
+  $('sres').innerHTML = ''; $('sstat').textContent = '';
 };
-$('sq').addEventListener('keydown', function(e){
-  if((e.ctrlKey || e.metaKey) && e.key === 'Enter') runSeqSearch();
+[['sqf','sqfn'], ['sqh','sqhn']].forEach(function(p){
+  $(p[0]).addEventListener('input', function(){ paneLen(p[0], p[1]); });
+  $(p[0]).addEventListener('keydown', function(e){
+    if((e.ctrlKey || e.metaKey) && e.key === 'Enter') runSeqSearch();
+  });
 });
 
     </script>
