@@ -96,6 +96,28 @@
         .seqwarn { font-size:.8em; color:#8a6400; background:#fff8e6;
             border:1px solid #f0dca8; border-radius:5px; padding:6px 9px;
             margin-top:8px; }
+        /* Which registry a reported number belongs to. Deliberately quiet but
+           always present: the two fimH schemes use overlapping integer ranges,
+           so an unlabelled number is the actual hazard. */
+        .hitcard .reg { font-size:.72em; color:#667; background:#eef2f7;
+            border:1px solid #dce6f2; border-radius:10px; padding:1px 8px;
+            white-space:nowrap; }
+        /* The one-to-many direction. Collapsed, because for the common alleles
+           the list runs to ~200 numbers and is a warning, not an identifier. */
+        details.xw { font-size:.8em; margin-top:8px; background:#f6f8fb;
+            border:1px solid #dce6f2; border-radius:5px; padding:6px 9px; }
+        details.xw summary { cursor:pointer; color:#334; }
+        details.xw summary::marker { color:#0056b3; }
+        .xwlist { margin-top:6px; font-family:ui-monospace,Menlo,Consolas,monospace;
+            font-size:.92em; color:#556; word-break:break-word;
+            max-height:11em; overflow-y:auto; }
+        .xwwhy { font-family:'Roboto',sans-serif; color:#667; margin:7px 0 0; }
+        .xwnote { font-size:.8em; color:#556; margin-top:8px; background:#f6f8fb;
+            border:1px solid #dce6f2; border-radius:5px; padding:6px 9px; }
+        .ebbox .seqrow { align-items:center; }
+        .ebbox .seqrow label { font-size:.85em; color:#445; }
+        .ebbox input[type=number] { font-family:'Roboto',sans-serif; font-size:.9em;
+            padding:5px 8px; border:1px solid #c9d6e5; border-radius:5px; width:9em; }
         .alt { font-size:.8em; color:#667; margin-top:6px; }
         .alt table { border-collapse:collapse; margin-top:3px; }
         .alt td { padding:1px 10px 1px 0; font-family:ui-monospace,Menlo,Consolas,monospace; }
@@ -240,6 +262,27 @@
               <span id="sstat"></span>
             </div>
             <div class="seqres" id="sres"></div>
+        </div>
+
+        <div class="seqbox ebbox">
+            <h3>Translate an EnteroBase <em>fimH</em> number</h3>
+            <p class="hint">This page reports <strong>Sokurenko</strong>
+            <em>fimH</em> numbering &mdash; the 489&nbsp;bp
+            fimH<sub>TR</sub> fragment, which is what the <em>H</em> of a CH
+            type means. <strong>EnteroBase numbers a different thing</strong>:
+            alleles of the whole gene. For one isolate the two give different
+            integers and neither is wrong. Type an EnteroBase number here to
+            get the Sokurenko allele and the strains carrying it.
+            <em>fumC</em> needs no translation &mdash; both schemes use the
+            Achtman MLST alleles.</p>
+            <div class="seqrow">
+              <label for="ebn">EnteroBase <em>fimH</em> allele</label>
+              <input id="ebn" type="number" min="1" step="1" placeholder="e.g. 1">
+              <button type="button" id="ebgo">Translate</button>
+              <button type="button" id="ebclr" class="sec">Clear</button>
+              <span id="ebstat"></span>
+            </div>
+            <div class="seqres" id="ebres"></div>
         </div>
 
         <div class="cards" id="cards"></div>
@@ -792,6 +835,79 @@ function alleleDb(){
   return ALLOADING;
 }
 
+/* ---- EnteroBase <-> Sokurenko fimH crosswalk -------------------------
+ *
+ * TWO REGISTRIES NUMBER fimH, over DIFFERENT AMOUNTS OF SEQUENCE.
+ * EnteroBase numbers whole-gene alleles; the Sokurenko lab numbers the 489 bp
+ * fimH_TR fragment (fimH nt 64-552, Weissman 2012) -- and the "H" of a CH type
+ * IS the Sokurenko number, which is why this page reports that one.
+ *
+ * The translation is NOT symmetric, and the page must not pretend otherwise:
+ *   EnteroBase -> Sokurenko   exactly one answer
+ *   Sokurenko -> EnteroBase   one-to-many; fimH54 has 192 counterparts, and
+ *                             64.7% of assemblies in this collection carry an
+ *                             allele with more than twenty.
+ * So the reverse direction is rendered as a COUNT plus a list behind a click,
+ * never as a second allele number. A second number would be a fabricated
+ * identifier about two times in three. We also hold no EnteroBase allele
+ * SEQUENCES -- only this number table -- so an EnteroBase allele can never be
+ * CALLED from a pasted sequence at any length.
+ *
+ * ~30 KB, so it is fetched separately from the 2 MB allele database: looking
+ * up a number should not cost an allele download.
+ */
+let XWALK = null, XWLOADING = null, XWREV = null;
+
+function xwalkDb(){
+  if(XWALK) return Promise.resolve(XWALK);
+  if(XWLOADING) return XWLOADING;
+  XWLOADING = ghFetchJSON('fimh-crosswalk.json').then(function(j){
+    XWALK = j; XWLOADING = null; return j;
+  }, function(e){ XWLOADING = null; throw e; });
+  return XWLOADING;
+}
+
+/* Sokurenko allele -> the EnteroBase alleles that map onto it.
+ * Built once, lazily, from the forward table: deriving it here rather than
+ * shipping a second map is what stops the two directions from disagreeing. */
+function xwalkReverse(db){
+  if(XWREV) return XWREV;
+  XWREV = {};
+  const a = db.eb2evs;
+  for(var i = 0; i < a.length; i++){
+    const v = a[i];
+    if(v === null || v === undefined) continue;
+    const list = (typeof v === 'number') ? [v] : v;
+    for(var k = 0; k < list.length; k++){
+      (XWREV[list[k]] = XWREV[list[k]] || []).push(i + 1);   /* 1-based */
+    }
+  }
+  return XWREV;
+}
+
+/* The Sokurenko allele an EnteroBase number translates to.
+ * Returns {state:'ok'|'none'|'ambiguous'|'range', alleles:[...]}.
+ * 'none' is a REAL answer from the table (1,383 EnteroBase alleles have no
+ * Sokurenko equivalent) and is deliberately NOT reported as allele 0 --
+ * fimH 0 means fimH-null, a character state in this scheme. */
+function xwalkForward(db, ebNum){
+  if(!(ebNum >= 1 && ebNum <= db.n_enterobase)) return {state:'range', alleles:[]};
+  const v = db.eb2evs[ebNum - 1];
+  if(v === null || v === undefined) return {state:'none', alleles:[]};
+  if(typeof v === 'number') return {state:'ok', alleles:[v]};
+  return {state:'ambiguous', alleles:v};
+}
+
+/* Which registry's numbering a locus is reported in.
+ * Named on every call because a bare integer carries no clue which scheme it
+ * came from, and the two fimH registries use overlapping ranges -- so a number
+ * copied between them lands on a real-looking allele that is the wrong one. */
+function registryOf(locus){
+  return locus === 'fimH'
+    ? 'Sokurenko / CHTyper numbering'
+    : 'Achtman MLST numbering';
+}
+
 /* How many assemblies in the loaded table carry this allele at this locus. */
 function carriers(locus, allele){
   const k = locus === 'fumC' ? I.fumC_allele : I.fimH_allele;
@@ -828,7 +944,8 @@ function hitCard(locus, cls, L){
   if(st === 'exact'){
     const a = cls.alleles;
     head = '<span class="locus">'+locus+'</span> &rarr; <span class="call">'
-         + 'allele ' + a.map(esc).join(' or ') + '</span>';
+         + 'allele ' + a.map(esc).join(' or ') + '</span>'
+         + ' <span class="reg">' + registryOf(locus) + '</span>';
   } else if(st === 'new_variant'){
     head = '<span class="locus">'+locus+'</span> &rarr; '
          + '<span class="call">presumptive new variant</span>';
@@ -900,6 +1017,46 @@ function hitCard(locus, cls, L){
     }
   }
 
+  /* What this call does NOT tell you: which EnteroBase allele you have.
+   * Rendered as a count, not a second number -- see the crosswalk block above.
+   * Only ever shown for fimH: fumC is already Achtman MLST on both sides, so
+   * there is nothing to translate. */
+  var xw = '';
+  if(st === 'exact' && locus === 'fimH' && XWALK){
+    const rev = xwalkReverse(XWALK);
+    const per = cls.alleles.map(function(a){
+      return { a: a, eb: (rev[+a] || []) };
+    });
+    xw = per.map(function(p){
+      if(!p.eb.length){
+        return '<div class="xwnote">The Sokurenko&nbsp;&rarr;&nbsp;EnteroBase '
+             + 'table lists no EnteroBase allele mapping to fimH' + esc(p.a)
+             + '. It may postdate the table.</div>';
+      }
+      if(p.eb.length === 1){
+        return '<div class="xwnote">EnteroBase <strong>fimH' + p.eb[0]
+             + '</strong> is the only EnteroBase allele that maps to fimH'
+             + esc(p.a) + ', so here the two registries agree one-to-one.</div>';
+      }
+      return '<details class="xw"><summary><strong>' + p.eb.length
+           + '</strong> EnteroBase alleles correspond to fimH' + esc(p.a)
+           + ' &mdash; so this call does <em>not</em> identify the EnteroBase '
+           + 'allele</summary><div class="xwlist">EnteroBase fimH '
+           + p.eb.slice(0, 200).map(function(x){ return x; }).join(', ')
+           + (p.eb.length > 200 ? ', &hellip; (' + (p.eb.length - 200)
+              + ' more)' : '')
+           /* Close the scrolling list BEFORE the explanation. Keeping the
+              paragraph inside .xwlist buried it under ~200 numbers behind an
+              inner scrollbar, where nobody would ever read it. */
+           + '</div>'
+           + '<p class="xwwhy">The Sokurenko scheme numbers only the 489&nbsp;bp '
+           + 'fimH<sub>TR</sub> fragment (fimH nt&nbsp;64&ndash;552), so alleles '
+           + 'differing outside that window share one number. Going the other '
+           + 'way &mdash; EnteroBase number in, Sokurenko allele out &mdash; is '
+           + 'exact; use the box above.</p></details>';
+    }).join('');
+  }
+
   var alts = '';
   if(st === 'new_variant' && cls.nearest && cls.nearest.length > 1){
     alts = '<div class="alt">Equally close: '
@@ -910,6 +1067,7 @@ function hitCard(locus, cls, L){
        + (meta ? '<div class="meta">'+meta+'</div>' : '')
        + (why ? '<div class="why">'+why+'</div>' : '')
        + frag
+       + xw
        + alts
        + (acts ? '<div class="acts">'+acts+'</div>' : '')
        + '</div>';
@@ -1048,7 +1206,13 @@ function runSeqSearch(){
   }
   st.textContent = 'loading the allele database…';
   st.className = 'busy';
-  alleleDb().then(function(db){
+  /* The crosswalk rides along (30 KB against 2 MB) so hitCard can read it
+   * synchronously. Its failure is swallowed ON PURPOSE: the EnteroBase
+   * annotation is an extra, and losing it must never stop the page making the
+   * allele call, which is the thing the user actually came for. */
+  Promise.all([alleleDb(), xwalkDb().catch(function(){ return null; })])
+  .then(function(both){
+    const db = both[0];
     st.textContent = 'searching…';
     /* yield to the browser so the status line paints before the scan */
     setTimeout(function(){
@@ -1106,6 +1270,101 @@ function runSeqSearch(){
   });
 }
 
+/* EnteroBase number in -> Sokurenko allele out.
+ *
+ * This is the direction that HAS a single right answer, which is why it gets
+ * its own box and why the reverse does not. It needs no allele sequences and
+ * no BLAST -- it is a table lookup -- so it deliberately does not pull the
+ * 2 MB allele database.
+ */
+function runEbLookup(){
+  const out = $('ebres'), st = $('ebstat');
+  const raw = $('ebn').value.trim();
+  out.innerHTML = '';
+  if(!raw){
+    out.innerHTML = '<div class="seqwarn">Type an EnteroBase <em>fimH</em> '
+      + 'allele number.</div>';
+    return;
+  }
+  if(!/^\d+$/.test(raw)){
+    out.innerHTML = '<div class="seqwarn">EnteroBase <em>fimH</em> alleles are '
+      + 'plain integers. ' + esc(raw) + ' is not one.</div>';
+    return;
+  }
+  st.textContent = 'loading the crosswalk…'; st.className = 'busy';
+  xwalkDb().then(function(db){
+    st.textContent = ''; st.className = '';
+    const eb = parseInt(raw, 10);
+    const r = xwalkForward(db, eb);
+    const ebl = '<span class="cht">EnteroBase fimH' + eb + '</span>';
+
+    if(r.state === 'range'){
+      out.innerHTML = '<div class="seqwarn">' + ebl + ' is outside the table, '
+        + 'which covers EnteroBase <em>fimH</em> 1&ndash;'
+        + db.n_enterobase.toLocaleString() + '. If the allele is newer than the '
+        + 'table, ask the Sokurenko lab for an updated crosswalk.</div>';
+      return;
+    }
+    if(r.state === 'none'){
+      /* A real answer from the table, not a lookup failure -- and NOT allele 0,
+       * which in this scheme means fimH-null, a character state. */
+      out.innerHTML = '<div class="hitcard new_variant"><div class="hl">'
+        + ebl + ' &rarr; <span class="call">no Sokurenko equivalent</span></div>'
+        + '<div class="why">The crosswalk lists no Sokurenko allele for this '
+        + 'EnteroBase allele &mdash; one of ' + db.n_no_equivalent.toLocaleString()
+        + ' such rows. That is the table&rsquo;s answer, not a failed lookup. It '
+        + 'is <strong>not</strong> <em>fimH</em>&nbsp;0: in this scheme 0 means '
+        + 'fimH-null, a deliberate character state.</div></div>';
+      return;
+    }
+
+    const cards = r.alleles.map(function(a){
+      const n = carriers('fimH', a);
+      const types = chTypesFor('fimH', a);
+      var acts = '<button type="button" data-loc="fimH" data-al="' + a + '">'
+               + 'show the ' + n.toLocaleString() + ' assembl' + (n===1?'y':'ies')
+               + ' with fimH' + a + '</button>';
+      if(n === 0) acts = '<span class="seqnote">No assembly in this collection '
+                       + 'carries fimH' + a + '.</span>';
+      var tl = '';
+      if(types.length){
+        tl = '<div class="alt">CH types containing fimH' + a + ': '
+           + types.slice(0,8).map(function(t){
+               return '<span class="cht">' + esc(t.ch) + '</span>&nbsp;(' + t.n + ')';
+             }).join(', ')
+           + (types.length>8 ? ' &hellip; and ' + (types.length-8) + ' more' : '')
+           + '</div>';
+      }
+      return '<div class="hitcard exact"><div class="hl">' + ebl + ' &rarr; '
+           + '<span class="call">fimH' + a + '</span> '
+           + '<span class="reg">' + registryOf('fimH') + '</span></div>'
+           + tl + '<div class="acts">' + acts + '</div></div>';
+    }).join('');
+
+    out.innerHTML = cards
+      + (r.state === 'ambiguous'
+          ? '<div class="seqwarn">The crosswalk maps this EnteroBase allele to '
+            + '<strong>more than one</strong> Sokurenko allele, so the '
+            + 'translation is not unique. Both are shown.</div>'
+          : '')
+      + '<div class="seqnote">Translated with '
+      + esc(db.source_file) + ' &mdash; ' + esc(db.source) + '. This direction is '
+      + 'exact: each EnteroBase allele has one Sokurenko allele. The reverse is '
+      + 'not &mdash; see the note on any <em>fimH</em> sequence result.</div>';
+
+    const bs = out.querySelectorAll('.acts button');
+    for(var b=0;b<bs.length;b++){
+      bs[b].onclick = function(){
+        showInTable(this.getAttribute('data-loc'), this.getAttribute('data-al'));
+      };
+    }
+  }, function(e){
+    st.textContent = ''; st.className = '';
+    out.innerHTML = '<div class="seqwarn">Could not load the crosswalk: '
+                  + esc(e && e.message ? e.message : e) + '</div>';
+  });
+}
+
 /* Live nucleotide count per pane: the 40 nt floor and the ~60% coverage gate
  * are both length gates, so the length is worth showing before a search. */
 function paneLen(taId, outId){
@@ -1117,6 +1376,13 @@ function paneLen(taId, outId){
 }
 
 $('sgo').onclick = runSeqSearch;
+$('ebgo').onclick = runEbLookup;
+$('ebclr').onclick = function(){
+  $('ebn').value = ''; $('ebres').innerHTML = ''; $('ebstat').textContent = '';
+};
+$('ebn').addEventListener('keydown', function(e){
+  if(e.key === 'Enter') runEbLookup();
+});
 $('sclr').onclick = function(){
   $('sqf').value = ''; $('sqh').value = '';
   $('sqfn').textContent = ''; $('sqhn').textContent = '';
