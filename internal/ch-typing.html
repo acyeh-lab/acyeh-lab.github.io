@@ -159,6 +159,9 @@
         .statline { font-size: .85em; color: #667; margin: 10px 0 0; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
         .statline button { font-family: 'Roboto', sans-serif; font-size: .8rem; padding: 3px 9px;
             border: 1px solid #ccd; border-radius: 4px; background: #fff; color: #0056b3; cursor: pointer; }
+        .statline label.pgsz { display: inline-flex; align-items: center; gap: 6px; color: #667; }
+        .statline label.pgsz select { font-family: 'Roboto', sans-serif; font-size: .8rem;
+            padding: 2px 6px; border: 1px solid #ccd; border-radius: 4px; background: #fff; color: #334; }
         details.meth { margin: 18px 0 0; font-size: .9em; }
         details.meth summary { cursor: pointer; font-weight: 700; color: #0056b3; }
         details.meth table { width: 100%; border-collapse: collapse; margin: 10px 0 0; font-size: .95em; }
@@ -302,7 +305,11 @@
         </div>
 
         <div id="tblwrap"><table id="tbl"><thead><tr><th data-k="accession">Assembly<span class="ar"></span></th><th data-k="ch_type">CH type<span class="ar"></span></th><th data-k="ch_type_status">Status<span class="ar"></span></th><th data-k="fumC_allele">fumC<span class="ar"></span></th><th data-k="fimH_allele">fimH<span class="ar"></span></th><th data-k="strain_label">Strain<span class="ar"></span></th><th data-k="serotype">Serotype<span class="ar"></span></th><th data-k="host">Host<span class="ar"></span></th><th data-k="isolation_source">Source<span class="ar"></span></th><th data-k="country">Country<span class="ar"></span></th><th data-k="collection_date">Collected<span class="ar"></span></th><th data-k="n_contigs">Contigs<span class="ar"></span></th></tr></thead><tbody></tbody></table></div>
-        <p class="statline"><span id="cnt"></span><span id="pg"></span></p>
+        <p class="statline"><span id="cnt"></span>
+            <label class="pgsz">Rows per page
+                <select id="pgsize"></select>
+            </label>
+            <span id="pg"></span></p>
 
         <details class="meth">
             <summary>Method, and the caveats that matter before you use a call</summary>
@@ -337,7 +344,11 @@ async function ghFetchJSON(file) {
 
 const SHOW = ["accession", "ch_type", "ch_type_status", "fumC_allele", "fimH_allele", "strain_label", "serotype", "host", "isolation_source", "country", "collection_date", "n_contigs"];
 const NUMERIC = ["fumC_pident", "fimH_pident", "fim_operon_frac", "n_contigs"];
-const PAGE = 200;
+/* Rows per page. `let`, not `const`: the reader picks this from the
+ * statline selector. 200 stays the default -- it is what the page has
+ * always shown, so an existing bookmark renders identically. */
+let PAGE = 200;
+const PAGE_SIZES = [50, 100, 200, 500];
 let COLS = [], ROWS = [], I = {}, SHOW_I = [], view = [], sortK = null, sortDir = 1, page = 0;
 const $ = function(id){ return document.getElementById(id); };
 const str = function(v){ return (v === null || v === undefined) ? '' : String(v); };
@@ -384,6 +395,11 @@ function apply(){
 }
 
 function render(){
+  /* Clamp first: raising PAGE shrinks the page count, so a `page` that was
+   * valid at 50 rows can point past the end at 500. */
+  const npages = Math.max(1, Math.ceil(view.length/PAGE));
+  if(page > npages-1) page = npages-1;
+  if(page < 0) page = 0;
   const start = page*PAGE, slice = view.slice(start, start+PAGE);
   $('tbl').querySelector('tbody').innerHTML = slice.map(function(r){
     return '<tr>' + SHOW.map(function(c,j){
@@ -396,7 +412,7 @@ function render(){
     }).join('') + '</tr>';
   }).join('');
   $('cnt').textContent = view.length.toLocaleString()+' of '+ROWS.length.toLocaleString()+' assemblies match';
-  const pages = Math.max(1, Math.ceil(view.length/PAGE));
+  const pages = npages;
   $('pg').innerHTML = pages > 1
     ? 'page '+(page+1)+' of '+pages+' <button id="prev">prev</button> <button id="next">next</button>' : '';
   if(pages > 1){
@@ -422,6 +438,22 @@ function boot(D){
     .map(function(k){ return '<option value="'+esc(k)+'">'+esc(k)+' ('+chc[k].toLocaleString()+')</option>'; }).join('');
   $('fcountry').innerHTML = '<option value="">any</option>' + Object.keys(coc).sort()
     .map(function(k){ return '<option value="'+esc(k)+'">'+esc(k)+' ('+coc[k].toLocaleString()+')</option>'; }).join('');
+
+  $('pgsize').innerHTML = PAGE_SIZES.map(function(nrow){
+    return '<option value="'+nrow+'"'+(nrow===PAGE?' selected':'')+'>'+nrow+'</option>';
+  }).join('');
+  $('pgsize').addEventListener('change', function(){
+    /* Keep the reader where they were. Changing 200 -> 50 on page 3 should not
+     * dump them back at row 1: hold the first row currently on screen and
+     * recompute which page now contains it. apply() is NOT called -- the filter
+     * and the sort have not changed, so re-filtering 10k rows here would be
+     * wasted work AND would reset `page` to 0, which is the thing we are
+     * trying to avoid. */
+    const first = page*PAGE;
+    PAGE = +this.value;
+    page = Math.floor(first/PAGE);
+    render();
+  });
 
   ['q','ffumc','ffimh'].forEach(function(id){ $(id).addEventListener('input', apply); });
   ['fch','fcountry','fstatus'].forEach(function(id){ $(id).addEventListener('change', apply); });
