@@ -237,6 +237,10 @@
   table.assign td,table.assign th{white-space:nowrap;padding-right:14px}
   table.assign td.rad,table.assign th.rad{text-align:center;padding:0 7px}
   table.assign input[type=radio]{margin:0;cursor:pointer}
+  /* species toggle above the library picker: two radios on one line */
+  .sp{display:flex;gap:14px;margin:2px 0 6px}
+  .sp label{display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
+  .sp input{margin:0;cursor:pointer}
   table.assign tr.inA td{background:#eaf2ff}
   table.assign tr.inB td{background:#fff3e8}
   .dbar{display:inline-block;height:7px;border-radius:2px;vertical-align:middle;min-width:1px}
@@ -315,6 +319,12 @@ sbatch shell/convert.sh /path/to/IN.annsummary.npz --name MY_DATASET --embed</pr
 
     <div class="grp">
       <h3>Gene sets</h3>
+      <label class="f">Species</label>
+      <div id="spRow" class="sp">
+        <label><input type="radio" name="sp" value="Hs"> human</label>
+        <label><input type="radio" name="sp" value="Mm"> mouse</label>
+      </div>
+      <div class="hint" id="spWhy"></div>
       <label class="f" for="lib">Library</label>
       <select id="lib"></select>
       <div class="hint" id="libWhy" style="margin-top:4px"></div>
@@ -2494,30 +2504,96 @@ function relabelLibOptions(){
   });
 }
 
-function fillLibSelect(B){
+/* ---------- species filter on the library picker ----------
+   Half the libraries are human-symbol and half mouse-symbol, and the wrong half
+   scores 0 on any panel. Listing all eleven and disabling six was noise, so the
+   picker is filtered by a human/mouse toggle. The radio is the only state; the
+   <select> contents are derived from it. An untagged library is treated as
+   human, but bin/build_genesets.py refuses to build one, so that is a
+   belt-and-braces default rather than a case that happens. */
+function libsFor(sp){
+  return Object.keys(GENESETS.libraries)
+    .filter(n => ((GENESETS.species || {})[n] || "Hs") === sp);
+}
+
+/** The checked radio, or the panel's own species if none is checked yet. */
+function currentSpecies(){
+  const row = $("#spRow");
+  const r = row && row.querySelector("input:checked");
+  return r ? r.value : (guessSpecies(S.B) || "Hs");
+}
+
+/** Repopulate <select> for `sp`; keep `want` if it is in that species and
+ *  usable, else the first usable option, else the first. Returns what it
+ *  selected, or null when the species has no libraries at all. */
+function fillLibOptions(sp, want){
   const lib = $("#lib"); lib.innerHTML = "";
-  for (const n of Object.keys(GENESETS.libraries)){
+  for (const n of libsFor(sp)){
     const o = document.createElement("option");
     o.value = n; o.textContent = libOptionText(n);
     o.disabled = libUsable(n).usable === 0;
     lib.appendChild(o);
   }
-  // an explicit choice on the welcome screen beats the name-based guess
-  if (PENDING_LIB && GENESETS.libraries[PENDING_LIB] &&
-      libUsable(PENDING_LIB).usable > 0){
-    lib.value = PENDING_LIB;
+  if (!lib.options.length) return null;
+  const names = [...lib.options].map(o => o.value);
+  if (want && names.includes(want) && libUsable(want).usable > 0){
+    lib.value = want;
+  } else {
+    const first = [...lib.options].find(o => !o.disabled) || lib.options[0];
+    lib.value = first.value;
+  }
+  return lib.value;
+}
+
+/** human/mouse clicked: rebuild the list and rescore everything. */
+function setSpecies(){
+  const sp = currentSpecies();
+  fillLibOptions(sp, null);
+  const panel = guessSpecies(S.B);
+  const n = libsFor(sp).length;
+  $("#spWhy").textContent = (panel && panel !== sp)
+    ? "This panel's symbols look " + (panel === "Mm" ? "mouse" : "human") +
+      " \u2014 these will score 0."
+    : n + " librar" + (n === 1 ? "y" : "ies") + " in " +
+      (sp === "Mm" ? "mouse" : "human") + " symbols.";
+  $("#libWhy").textContent = "";
+  recompute();
+}
+
+function fillLibSelect(B){
+  /* Species is decided FIRST, because it decides what the picker may hold.
+     Authority: the welcome-screen choice, then the dataset-name guess, then
+     the panel's own gene symbols, then human. */
+  const spOf = n => ((GENESETS.species || {})[n] || "Hs");
+  const pend = (PENDING_LIB && GENESETS.libraries[PENDING_LIB]) ? PENDING_LIB : null;
+  const guess = guessLib(B);
+  let sp = pend ? spOf(pend)
+         : (guess && GENESETS.libraries[guess]) ? spOf(guess)
+         : (guessSpecies(B) || "Hs");
+  /* A species whose libraries ALL score 0 here is never a useful default: it
+     would open the app on an empty heatmap. Fall back to the other one if it
+     has anything usable. */
+  if (!libsFor(sp).some(n => libUsable(n).usable > 0)){
+    const other = sp === "Mm" ? "Hs" : "Mm";
+    if (libsFor(other).some(n => libUsable(n).usable > 0)) sp = other;
+  }
+  [...$("#spRow").querySelectorAll("input")].forEach(r => { r.checked = (r.value === sp); });
+
+  const want = (pend && spOf(pend) === sp && libUsable(pend).usable > 0) ? pend
+             : (guess && spOf(guess) === sp) ? guess : null;
+  const got = fillLibOptions(sp, want);
+
+  $("#spWhy").textContent = guessSpecies(B)
+    ? "Chosen from the panel's gene symbols \u2014 switch any time."
+    : "Could not tell the species from the panel \u2014 pick one.";
+
+  if (got && pend && got === pend){
     $("#libWhy").textContent = "You chose this on the welcome screen \u2014 "+
       "change it any time, everything rescores at once.";
-    return;
-  }
-  const guess = guessLib(B);
-  if (guess && GENESETS.libraries[guess] && libUsable(guess).usable > 0){
-    lib.value = guess;
+  } else if (got && guess && got === guess){
     $("#libWhy").textContent = "Auto-selected from the dataset name \u2014 "+
       "change it freely, everything rescores at once.";
   } else {
-    const first = [...lib.options].find(o=>!o.disabled);
-    if (first) lib.value = first.value;
     $("#libWhy").textContent = "No tissue matched the dataset name \u2014 "+
       "choose the library yourself.";
   }
@@ -2594,6 +2670,7 @@ function stampFooter(){
 /* ---------- wiring ---------- */
 function wire(){
   $("#res").onchange = setRes;
+  [...document.querySelectorAll("#spRow input")].forEach(r=>{ r.onchange = setSpecies; });
   ["#lib","#method","#minGenes"].forEach(s=>$(s).onchange = recompute);
   let t; $("#custom").oninput = () => { clearTimeout(t); t = setTimeout(recompute, 350); };
   $("#hmRow").onchange = renderHeat;
