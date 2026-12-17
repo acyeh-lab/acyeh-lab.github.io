@@ -308,7 +308,7 @@ sbatch shell/convert.sh /path/to/IN.annsummary.npz --name MY_DATASET --embed</pr
   <aside id="side">
     <div class="grp">
       <h3>Clustering</h3>
-      <label class="f" for="res">Resolution</label>
+      <label class="f" for="res">Group cells by</label>
       <select id="res"></select>
       <div class="hint" id="resInfo"></div>
     </div>
@@ -913,7 +913,8 @@ function activate(B){
   Object.keys(B.res).forEach(r=>{
     const o = document.createElement("option");
     o.value = r;
-    o.textContent = `${r}  (${B.res[r].clusters.length} clusters)`;
+    o.textContent = axisLabel(r, B.res[r].clusters.length);
+    o.title = r;              // the raw obs column, for anyone tracing a number
     res.appendChild(o);
   });
   // default to the resolution that already has the most labels, else 1.0, else first
@@ -939,6 +940,46 @@ function activate(B){
   setRes();
 }
 
+/* The grouping axes a bundle carries are whatever obs columns
+   precompute_summary.py found with a `leiden` prefix. That is a mix of real
+   Leiden clusterings (leiden_1.0, leiden_resolvi_0.8) and designed groupings
+   (leiden_arm, leiden_mouse, leiden_celltype), so the control cannot honestly
+   be called "Resolution" -- it was, until 2026-12-17, and on the Huanle bundles
+   it listed "leiden_arm (2 clusters)", which is a treatment arm and not a
+   clustering at all. Render a human name and keep the raw column in `title`. */
+const AXIS_WORDS = {
+  arm:             "Treatment arm",
+  condition:       "Condition",
+  mouse:           "Mouse (arm \u00d7 hashtag)",
+  hashtag:         "Hashtag",
+  ht:              "Hashtag",
+  celltype:        "Cell type",
+  cell_type:       "Cell type",
+  arm_celltype:    "Arm \u00d7 cell type",
+  arm_cell_type:   "Arm \u00d7 cell type",
+  subcluster:      "Subcluster",
+  gsi:             "GSI vs vehicle",
+  phase:           "Cell-cycle phase",
+  sample:          "Sample",
+  batch:           "Batch",
+};
+
+/** "Leiden res 1.0 \u2014 16 clusters", "Treatment arm \u2014 2 groups". */
+function axisLabel(r, n){
+  const raw = String(r).replace(/^leiden[_.]?/, "");
+  /* a resolution looks like 0.8, r0.8, or resolvi_0.8 -- the optional leading
+     chunk is the clustering's own name and is kept, because a bundle can carry
+     two different clusterings at the same resolution. */
+  const m = raw.match(/^(?:(.+)_)?r?(\d+(?:\.\d+)?)$/);
+  if (m){
+    const which = m[1] ? " (" + m[1].replace(/_/g, " ") + ")" : "";
+    return "Leiden" + which + " res " + m[2] + " \u2014 " + n + " clusters";
+  }
+  const key = raw.toLowerCase();
+  const pretty = AXIS_WORDS[key] || raw.replace(/_/g, " ");
+  return pretty + " \u2014 " + n + " group" + (n === 1 ? "" : "s");
+}
+
 function setRes(){
   const B = S.B;
   S.res = $("#res").value;
@@ -961,7 +1002,7 @@ function setRes(){
   S.degA.clear(); S.degB.clear();
   const tot = S.sizes.reduce((a,b)=>a+b,0);
   $("#resInfo").textContent =
-    `${S.clusters.length} clusters · ${tot.toLocaleString()} cells aggregated`;
+    `${S.res} · ${S.clusters.length} groups · ${tot.toLocaleString()} cells aggregated`;
   recompute();
 }
 
