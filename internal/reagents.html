@@ -821,7 +821,7 @@ async function save() {
         await ghPut(remote, FILE_SHA,
             'Reagents: ' + [added && added + ' added', updated && updated + ' edited',
                             removed && removed + ' removed'].filter(Boolean).join(', ')
-            + ' — ' + new Date().toISOString().slice(0, 10));
+            + ' — ' + todayLocal());
 
         DATA = remote;
         DIRTY = new Set();
@@ -847,6 +847,20 @@ function saveLocal() {
 }
 
 function markDirty(rid) { DIRTY.add(rid); saveLocal(); renderSyncBar(); }
+
+/* Today, in the BROWSER'S OWN timezone, as YYYY-MM-DD.
+
+   toISOString() is UTC. From 16:00 Pacific onward (15:00 in summer) its date
+   is already tomorrow, so a reagent logged on a Monday evening was stamped
+   with Tuesday's date -- in the spreadsheet, permanently, and wrong by a day
+   in whichever direction nobody would think to check. Every "what day is it"
+   on this page goes through here; the 19-character ISO timestamps elsewhere
+   are instants, not dates, and are deliberately left in UTC. */
+function todayLocal(d) {
+    d = d || new Date();
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
 
 /* ===== Derived values =====================================================
    nameOf mirrors build_name() in reagent_model.py: try each '|'-separated
@@ -2371,7 +2385,10 @@ function addItem(slot, well) {
     const rec = { rid: nextWebRid(), kind: 'item', sheet: sheet, cat: spec.cat,
                   section: '', fields: {}, locs: [] };
     (spec.headers || []).forEach(h => { rec.fields[h] = ''; });
-    if (spec.date) rec.fields[spec.date] = new Date().toISOString().slice(0, 10);
+    // Every sheet now names a date column (2026-12-21), so every new reagent
+    // arrives stamped with today. Three sheets had spec.date = null until then
+    // and silently skipped this line.
+    if (spec.date) rec.fields[spec.date] = todayLocal();
 
     const role = Object.keys(spec.loc_cols || {})[0];
     if (role && slot) {
@@ -2441,7 +2458,7 @@ function exportCsv() {
         '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'yeh-lab-reagents-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.download = 'yeh-lab-reagents-' + todayLocal() + '.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
