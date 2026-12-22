@@ -249,11 +249,15 @@
         .well.f { color: #fff; font-weight: 700; border-color: transparent; }
         .well.on { box-shadow: 0 0 0 2px #0056b3; }
         .well.tgt { border-style: dashed; border-color: #c9752b; background: #fff6ec; }
-        /* The 5-character preview printed inside the square itself (Albert,
-           2026-11-12). Sized BY LENGTH rather than one flat size: a 34px well
-           less its 2px of border leaves 32px, Roboto 700 runs ~0.6em per
-           character, so 5 characters need to drop to ~8.5px while a 2-character
-           name at that size would be a speck. */
+        /* The short-name preview printed inside the square itself (Albert,
+           2026-11-12; extended from 5 to 7 characters 2026-12-21). Sized BY
+           LENGTH rather than one flat size: the well's content box is 34px,
+           Roboto 700 runs ~0.6em per character, so 5 characters need to drop
+           to ~8.5px while a 2-character name at that size would be a speck.
+           l6 and l7 were measured in headless Firefox against the live
+           webfont -- "BT0241" at 8px and "BT0235A" at 7.5px both fit. A name
+           of pathologically wide glyphs ("MMMMMMM") still clips on the right,
+           which is the pre-existing behaviour at 5 characters too. */
         .well { position: relative; }
         .well .sn { display: block; width: 100%; text-align: center; font-weight: 700;
             color: #fff; line-height: 1; white-space: nowrap; overflow: hidden; }
@@ -261,6 +265,8 @@
         .well .sn.l3 { font-size: 11px; letter-spacing: -.2px; }
         .well .sn.l4 { font-size: 9.5px; letter-spacing: -.3px; }
         .well .sn.l5 { font-size: 8.5px; letter-spacing: -.4px; }
+        .well .sn.l6 { font-size: 8px; letter-spacing: -.45px; }
+        .well .sn.l7 { font-size: 7.5px; letter-spacing: -.5px; }
         /* The vial count keeps its signal when a short name takes the centre:
            a well holding three vials must not look like one holding one. */
         .well .cnt { position: absolute; top: 0; right: 1px; font-size: 8px;
@@ -371,6 +377,8 @@
             .well .sn.l3 { font-size: 9px; }
             .well .sn.l4 { font-size: 8px; }
             .well .sn.l5 { font-size: 7px; }
+            .well .sn.l6 { font-size: 6.5px; letter-spacing: -.3px; }
+            .well .sn.l7 { font-size: 6px; letter-spacing: -.4px; }
             .well .cnt { font-size: 7px; }
         }
     </style>
@@ -573,8 +581,18 @@ const PAGE_KEYS = ['is_plasmid', 'seq_verified', 'sequence', 'short_name'];
 /* How many characters the box map can actually print. The well is 34px wide
    (28px on a phone), which is what sets this -- not a guess about how short a
    useful abbreviation is. Change it here and the input cap, the label, the
-   stored value and the .sn size ladder all follow. */
-const SHORT_NAME_MAX = 5;
+   stored value and the .sn size ladder all follow.
+
+   Raised 5 -> 7 on 2026-12-21 at Albert's request. 7 is not a free parameter:
+   it is the last length whose rung still fits a real alphanumeric name inside
+   the well. MEASURED in headless Firefox with the live webfont, not estimated
+   -- at 7.5px/-0.5px letter-spacing "BT0235A", "pMALc2x" and "AB-1234" all
+   render inside the 34px content box, while 8px/-0.5 is already marginal. An
+   8th character would need ~6px type, which is not readable on a box map.
+   If this is ever raised again, add the matching .sn.lN rungs in BOTH ladders
+   (desktop and the 620px media query) or the name renders at the inherited
+   .62em and overflows. */
+const SHORT_NAME_MAX = 7;
 const shortNameOf = r => ((r && r.short_name) || '').trim().slice(0, SHORT_NAME_MAX);
 
 const isPlasmid  = r => !!(r && r.is_plasmid);
